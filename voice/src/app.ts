@@ -1,6 +1,6 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono.
    Протокол тот же, что в пит-радаре: WebSocket, JSON-снимок + диффы. */
-import {CLIP_KEYS, esc, fmt, fmtClock, fmtGap, gapKeys, lapKeys, numKey, pick, seqLines, seqText, type Seq} from './text.js';
+import {CLIP_KEYS, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
 import {loadCfg, normCfg, saveCfg, type BoolKey, type Cfg} from './cfg.js';
@@ -21,6 +21,9 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string): T => {
 };
 const $in = (s: string): HTMLInputElement => $<HTMLInputElement>(s);
 const numOrNull = (v: Val): number | null => v == null || v === '' ? null : Number(v);
+const isMe = (c: Comp): boolean => sameKart(str(c[F.NUM]), cfg.num);
+// Номер для озвучки — как пишет тайминг (латинская B — «бэ», кириллическая В — «вэ»), иначе как ввёл пользователь
+const myNum = (): string => { const c = Object.values(KC.comp).find(isMe); return c ? str(c[F.NUM]) : cfg.num; };
 
 const cfg: Cfg = loadCfg(Object.keys(VOICES));
 const save = (): void => saveCfg(cfg);
@@ -338,14 +341,14 @@ const KC = {
     if(m.command === 'clear') this.primed = true;   // круги из снимка не озвучиваем, только новые
     // карт появляется в тайминге только после первого пересечения линии — сообщаем об этом голосом один раз за заезд
     const seenKey = str(this.guid || this.run) + '|' + cfg.num;
-    if(running && cfg.num && this.seenFor !== seenKey && Object.values(this.comp).some(c => str(c[F.NUM]) === cfg.num)){
-      this.seenFor = seenKey; Voice.say(['seen', numKey(+cfg.num), '.'].filter((k): k is string => !!k));
+    if(running && cfg.num && this.seenFor !== seenKey && Object.values(this.comp).some(isMe)){
+      this.seenFor = seenKey; Voice.say(['seen', ...kartKeys(myNum()), '.']);
     }
     ui();
   },
   diff(cid: string, d: Comp): void {
     const prev = this.comp[cid] ?? {}, c = this.comp[cid] = {...prev, ...d};
-    if(!this.primed || str(c[F.NUM]) !== cfg.num) return;
+    if(!this.primed || !isMe(c)) return;
     if(!(F.LAPS in d && d[F.LAPS] !== prev[F.LAPS]) && !(F.LAST1 in d && d[F.LAST1] !== prev[F.LAST1])) return;
     // поля круга, позиции и лидера могут прийти разными диффами — ждём, пока всё доедет
     clearTimeout(this.timer[cid]);
@@ -448,8 +451,7 @@ function start(): void {
   // GLaDOS с «Приколдесами»: после «Слежу за картом N» — пауза ~1 с (0.45 «.» + 0.6) и случайная фраза из start
   const v = curVoice();
   const sp = cfg.num && v?.start && !tauntOff() ? startLast = pick(v.start.filter(k => Clips.buf[k]), startLast) ?? null : null;
-  const nk = numKey(+cfg.num);
-  Voice.say(!cfg.num ? ['setnum', '.'] : ['watch', ...(nk ? [nk] : []), '.', ...(sp ? [0.6, sp, '.'] : [])]);
+  Voice.say(!cfg.num ? ['setnum', '.'] : ['watch', ...kartKeys(myNum()), '.', ...(sp ? [0.6, sp, '.'] : [])]);
   KC.open(); void lockScreenOn(); ui();
 }
 function stop(soft?: boolean): void {   // soft — не обрывать то, что сейчас говорится (конец симуляции)
@@ -497,7 +499,7 @@ function renderBoard(): void {
   if(!cfg.board) return;
   const rows = Object.values(KC.comp).filter(hasNum).sort(byPos);
   const best = Math.min(...rows.map(c => num(c[F.BEST]) > 0 ? num(c[F.BEST]) : Infinity));
-  $('#boardBody').innerHTML = rows.length ? rows.map(c => `<tr class="${str(c[F.NUM]) === cfg.num ? 'me' : ''}">
+  $('#boardBody').innerHTML = rows.length ? rows.map(c => `<tr class="${isMe(c) ? 'me' : ''}">
       <td>${c[F.POS] || ''}</td><td><b>${esc(c[F.NUM])}</b></td><td class="nm">${esc(c[F.TEAM] || c[F.NAME] || '')}</td>
       <td>${fmt(num(c[F.LAST1]))}</td><td class="${num(c[F.BEST]) === best ? 'tb' : ''}">${fmt(num(c[F.BEST]))}</td>
       <td>${c[F.LAPS] ?? ''}</td><td>${c[F.POS] === 1 ? '' : fmtGap(numOrNull(c[F.DIFF])).replace('—', '')}</td></tr>`).join('')
@@ -530,7 +532,7 @@ function ui(): void {
   $('#go').className = 'go' + (running ? ' stop' : '');
   $('#test').textContent = Sim.on ? '■ Остановить симуляцию' : '🧪 Запустить симуляцию';
   $('#kNum').textContent = cfg.num || '—';
-  const me = Object.values(KC.comp).find(c => str(c[F.NUM]) === cfg.num);
+  const me = Object.values(KC.comp).find(isMe);
   $('#lap').textContent = last ? fmt(last.lt) : me && num(me[F.LAST1]) > 0 ? fmt(num(me[F.LAST1])) : '-:--.--';
   $('#lap').className = 'lap' + (last?.pb ? ' pb' : '');
   $('#pkLap').textContent = last ? fmt(last.lt) : '';
@@ -548,7 +550,7 @@ function ui(): void {
     : running && cfg.keep === 0 ? '<span class="warn">Фоновый звук выключен — при выключенном экране браузер может заснуть.</span>' : '';
   const chips = Object.values(KC.comp).filter(hasNum).sort(byPos);
   $('#chips').innerHTML = chips.length
-    ? chips.map(c => `<button class="chip${str(c[F.NUM]) === cfg.num ? ' sel' : ''}" data-n="${esc(c[F.NUM])}">${esc(c[F.NUM])}<i>${esc(c[F.TEAM] || c[F.NAME] || '')}</i></button>`).join('')
+    ? chips.map(c => `<button class="chip${isMe(c) ? ' sel' : ''}" data-n="${esc(c[F.NUM])}">${esc(c[F.NUM])}<i>${esc(c[F.TEAM] || c[F.NAME] || '')}</i></button>`).join('')
     : '<p class="hint">Участники заезда появятся здесь после СТАРТ — можно выбрать себя нажатием.</p>';
   $('#list').innerHTML = laps.length
     ? laps.slice(0, 30).map(l => `<div class="${l.pb ? 'pb' : ''}"><span>${l.n ?? ''}</span><span>${fmt(l.lt)}</span><span>${l.pos ? 'P' + l.pos : ''}</span></div>`).join('')
@@ -568,7 +570,7 @@ function bind(): void {
   const checks: readonly BoolKey[] = ['sayPos','sayGap','sayTaunt','sayPb','sayConn'];
   for(const id of checks){ const el = $in('#' + id); el.checked = cfg[id]; el.onchange = () => { cfg[id] = el.checked; save(); }; }
   const numEl = $in('#num'); numEl.value = cfg.num;
-  numEl.oninput = () => { cfg.num = numEl.value.trim(); save(); last = null; ui(); };
+  numEl.oninput = () => { cfg.num = numEl.value.trim().toUpperCase(); save(); last = null; ui(); };
   $('#chips').onclick = e => { const b = closestData(e, 'data-n'); if(!b) return; cfg.num = b.dataset['n'] ?? ''; numEl.value = cfg.num; save(); last = null; ui(); };
   $('#go').onclick = () => running ? stop() : start();
   $('#again').onclick = repeatLast;

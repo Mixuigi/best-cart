@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {CLIP_KEYS, GL, HI, PHR, esc, fmt, fmtClock, fmtGap, gapKeys, keyText, lapKeys, numKey, pick, seqLines, seqText, words} from '../voice/src/text.js';
+import {CLIP_KEYS, GL, HI, PHR, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, keyText, lapKeys, normKart, numKey, sameKart, pick, seqLines, seqText, words} from '../voice/src/text.js';
 
 describe('words', () => {
   it('числа до 19 и десятки', () => {
@@ -139,5 +139,28 @@ describe('ключи и тексты', () => {
     expect(pick(['a', 'b', 'c'], 'b', () => 0.99)).toBe('c');
     expect(pick(['a'], 'a', () => 0)).toBe('a');
     expect(pick([], null, () => 0)).toBeUndefined();
+  });
+});
+
+describe('номер карта с буквой', () => {
+  it('латиница-двойник, регистр и пробелы не мешают сравнению', () => {
+    expect(normKart(' 12a ')).toBe('12А');
+    expect(sameKart('12А', '12a')).toBe(true);
+    expect(sameKart('12B', '12в')).toBe(true);
+    expect(sameKart('12Ё', '12е')).toBe(true);
+    expect(sameKart('12', '12А')).toBe(false);
+    expect(sameKart('12D', '12Д')).toBe(false);
+    expect(sameKart('', '')).toBe(false);
+  });
+  it('ключи: число целиком, буквы своими названиями, длинное число по цифрам', () => {
+    expect(kartKeys('12А')).toEqual(['n12', 'b_a']);
+    expect(kartKeys('a7')).toEqual(['b_a', 'n7']);
+    expect(kartKeys('07')).toEqual(['n7']);
+    expect(kartKeys('12B')).toEqual(['n12', 'b_b']);
+    expect(kartKeys('12В')).toEqual(['n12', 'b_v']);
+    expect(kartKeys('105')).toEqual(['n1', 'n0', 'n5']);
+    expect(kartKeys('1-2')).toEqual(['n1', 'n2']);
+    expect(keyText('b_b')).toBe('бэ');
+    expect(seqText(['watch', ...kartKeys('5h')])).toBe('Слежу за картом пять аш');
   });
 });
