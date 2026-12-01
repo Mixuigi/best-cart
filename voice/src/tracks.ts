@@ -4,6 +4,7 @@ export type Track = readonly [id: string, name: string, city: string, sub: strin
 
 export const STAYKI = 'da5ce291c3fbb8feb31d79bdee1a00b7';
 // трассы с live-таймингом Kart Chrono (kartchrono.com/tracks.php)
+// Stryker disable StringLiteral: справочник трасс — данные, не логика
 export const TRACKS: readonly Track[] = [
   ["da5ce291c3fbb8feb31d79bdee1a00b7", "Стайки (Smart Racing)", "Минск", "stayki"],
   ["4e07c10f5f80f79a300047bdfde3960c", "\"Догони\" картинг", "Симферополь", "dogoni"],
@@ -61,6 +62,7 @@ export const TRACKS: readonly Track[] = [
   ["c032bcc2e03cc2a2495e05c987b7485c", "Форсаж24", "Красноярск", "forsage24"],
   ["901dcc4c39a59a1654a51e400afbe880", "Шикана Картинг", "Москва", "shikana"],
 ];
+// Stryker restore StringLiteral
 export const trackName = (id: string): string => TRACKS.find(t => t[0] === id)?.[1] ?? '';
 
 /* Терпимый поиск трассы: регистр, ё/е, кавычки, латиница↔кириллица («stayki» = «стайки»),
@@ -87,12 +89,14 @@ export function lev(a: string, b: string): number {   // расстояние Д
   return at(a.length, b.length);
 }
 // как латинские названия произносят по-русски — чтобы находилось и так
+// Stryker disable StringLiteral: справочник произношений — данные, не логика
 const TRACK_ALIAS: Readonly<Record<string, string>> = {icekarting:'айс', 'x-tipilot':'икс ти xti', 'x-ti-leader':'икс ти xti', 'f1karting-v':'ф1 формула', livedrive:'лайв драйв',
   fasttrack:'фаст трек', kartstart:'карт старт', kartstartelectro:'карт старт', kartfreedom:'карт фридом', lemar:'лемар', rumos:'румос',
   s1kart:'с1 эс1', seven:'севен', sila:'сила', turbakarting:'турба', turbakarting2:'турба', adrenalin:'адреналин', admkarting:'адм',
   elitelights:'элит', dixxodrom:'диксодром', dixxodrom2:'диксодром', lisilemans:'лисилеманс', my76camp:'май кэмп', gsracing:'джи эс гс',
   practika:'практика', plastunka:'пластунка', primring:'примринг', primringsport:'примринг', sochidrm:'дрм', sochidrm2:'дрм', 'monza-karting':'монза',
   liberty:'либерти', jekabpils:'екабпилс', nitro:'нитро', 'nitro-mega':'нитро', stayki:'смарт рейсинг'};
+// Stryker restore StringLiteral
 const TRACK_KEYS = TRACKS.map(([, n, c, sub]) => ({name: skey(n), all: skey([n, c, sub, ALIAS[c.toLowerCase()] ?? '', TRACK_ALIAS[sub] ?? ''].join(' '))}));
 export function tokenScore(t: string, words: readonly string[]): number {   // 0..1: насколько слово запроса похоже на какое-то слово трассы
   let best = 0;
