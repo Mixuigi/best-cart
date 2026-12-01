@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "mutate": ["voice/src/**/*.ts"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": {"fileName": "reports/mutation/index.html"},
+  "jsonReporter": {"fileName": "reports/mutation/mutation.json"},
+  "thresholds": {"high": 85, "low": 70, "break": null},
+  "tempDirName": ".stryker-tmp",
+  "concurrency": 4
+}

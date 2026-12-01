@@ -1,10 +1,16 @@
 """Генерирует аудиофрагменты для «Голоса круга» нейроголосами Microsoft Edge (пакет edge-tts).
 
 Запуск:  pip install edge-tts  &&  python make_clips.py
-Результат: snd/<voice>/<key>.mp3. Ключи должны совпадать с CLIP_TEXT в index.html.
+Результат: snd/<voice>/<key>.mp3. Ключи должны совпадать с PHR в src/text.ts (проверяет тест).
+Модуль импортируется без edge-tts (make_glados2_clips.py и тесты берут отсюда CLIPS).
 """
-import asyncio, os, re
-import edge_tts
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+from collections.abc import Coroutine
+from typing import Any
 
 VOICES = {'svetlana': 'ru-RU-SvetlanaNeural', 'dmitry': 'ru-RU-DmitryNeural'}
 RATE = '+5%'
@@ -13,10 +19,10 @@ U = ['ноль','один','два','три','четыре','пять','шест
      'тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать']
 T = ['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто']
 
-def words(n):
+def words(n: int) -> str:
     return U[n] if n < 20 else T[n // 10] + (' ' + U[n % 10] if n % 10 else '')
 
-CLIPS = {f'n{i}': words(i) for i in range(100)}
+CLIPS: dict[str, str] = {f'n{i}': words(i) for i in range(100)}
 CLIPS.update({f'z{i}': 'ноль ' + U[i] for i in range(10)})
 CLIPS.update({
     'f1': 'одна', 'f2': 'две',
@@ -24,7 +30,7 @@ CLIPS.update({
     'lost': 'Нет связи с таймингом.', 'back': 'Связь с таймингом есть.',
     'watch': 'Слежу за картом', 'seen': 'Вижу карт', 'gap': 'Отставание', 'lap1': 'круг', 'lap2': 'круга', 'lap5': 'кругов', 'report1': 'Я запишу в свой отчёт твои результаты.', 'report2': 'Их никто не увидит.', 'nolaps': 'Кругов пока нет.', 'setnum': 'Укажи номер карта.',
 })
-GREET = {   # приветствие при выборе голоса — только в папке своего голоса (hi в VOICES в index.html); GLaDOS — в make_glados2_clips.py
+GREET: dict[str, dict[str, str]] = {   # приветствие при выборе голоса — только в папке своего голоса (hi в voices.ts); GLaDOS — в make_glados2_clips.py
     'svetlana': {'hi_svetlana': 'Привет! [0.36] Я Света, и сегодня я твой мэнеджер.'},   # сама edge-tts держит после «!» ~1.1 с
     # «мэнеджер» Дмитрий читает как английское слово, без «р» на конце — поэтому «мэнэджер»
     'dmitry': {'hi_dmitry': 'Здравствуй! [0.4] Я Дима, и сегодня я твой мэнэджер.', 'hi_radio': 'Здарова! Меня вынудили помочь тебе на трассе.'},
@@ -32,17 +38,24 @@ GREET = {   # приветствие при выборе голоса — тол
 
 PAUSE = re.compile(r'\s*\[(\d+(?:\.\d+)?)\]\s*')   # «текст [0.6] текст» — части озвучиваются отдельно и склеиваются через паузу в секундах
 
-async def save(text, voice, path):
+def split_pauses(text: str) -> tuple[list[str], list[float]]:
+    """«а [0.4] б» → (['а', 'б'], [0.4])"""
+    parts = PAUSE.split(text)
+    return parts[::2], [float(p) for p in parts[1::2]]
+
+async def save(text: str, voice: str, path: str) -> None:
+    import edge_tts
     for attempt in range(4):
         try:
             await edge_tts.Communicate(text, voice, rate=RATE).save(path)
             return
-        except Exception as e:
+        except Exception:
             if attempt == 3: raise
             await asyncio.sleep(1 + attempt)
 
-def join(paths, pauses, path):
-    import numpy as np, soundfile as sf
+def join(paths: list[str], pauses: list[float], path: str) -> None:
+    import numpy as np
+    import soundfile as sf
     out, sr = [], 24000
     for i, p in enumerate(paths):
         x, sr = sf.read(p, dtype='float32')
@@ -51,25 +64,26 @@ def join(paths, pauses, path):
         if i < len(pauses): out.append(np.zeros(int(pauses[i] * sr), 'float32'))
     sf.write(path, np.concatenate(out), sr, format='MP3')
 
-async def one(sem, voice, key, text, out):
+async def one(sem: asyncio.Semaphore, voice: str, key: str, text: str, out: str) -> None:
     path = os.path.join(out, key + '.mp3')
     if os.path.exists(path): return
     async with sem:
-        parts = PAUSE.split(text)
-        if len(parts) == 1: return await save(text, voice, path)
-        tmp = [f'{path}.{i}.mp3' for i in range(0, len(parts), 2)]
-        for i, t in zip(range(0, len(parts), 2), tmp): await save(parts[i], voice, t)
-        join(tmp, [float(p) for p in parts[1::2]], path)
-        for t in tmp: os.remove(t)
+        texts, pauses = split_pauses(text)
+        if not pauses: return await save(text, voice, path)
+        tmp = [f'{path}.{i}.mp3' for i in range(0, 2 * len(texts), 2)]
+        for t, p in zip(texts, tmp): await save(t, voice, p)
+        join(tmp, pauses, path)
+        for p in tmp: os.remove(p)
 
-async def main():
+async def main() -> None:
     sem = asyncio.Semaphore(6)
     here = os.path.dirname(os.path.abspath(__file__))
-    jobs = []
+    jobs: list[Coroutine[Any, Any, None]] = []
     for name, voice in VOICES.items():
         out = os.path.join(here, 'snd', name); os.makedirs(out, exist_ok=True)
         jobs += [one(sem, voice, k, t, out) for k, t in {**CLIPS, **GREET.get(name, {})}.items()]
     await asyncio.gather(*jobs)
     print('ok', len(jobs))
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

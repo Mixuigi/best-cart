@@ -10,8 +10,8 @@ android {
         applicationId 'by.mixuigi.golos'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '1.3'
+        versionCode 5
+        versionName '1.4'
     }
 
     // Ключ лежит в репозитории намеренно: приложение ставится вручную, а один и тот же ключ
@@ -42,4 +42,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+// Строгая компиляция: любое предупреждение javac по коду — ошибка сборки
+// (path и options — про окружение сборки AGP, а не про код)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:all,-path,-options', '-Werror']
 }

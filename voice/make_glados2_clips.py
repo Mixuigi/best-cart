@@ -9,17 +9,24 @@
 Ударения: у модели словарь на 2 млн слов. Слово с «+» перед ударной гласной (прив+ет) мимо словаря идёт как написано,
 без «+» все гласные безударные. У омографов словарь берёт последний вариант — неверные правим в WORDS/STRESS.
 «текст [0.4] текст» — части синтезируются отдельно и склеиваются через паузу в секундах."""
-import os, re, sys
-if not sys.flags.utf8_mode:   # RUTTS читает словарь без encoding: на Windows (cp1251) не находит ни слова → «наль» вместо «ноль»
-    import subprocess; sys.exit(subprocess.call([sys.executable, '-X', 'utf8', *sys.argv]))
-import numpy as np, soundfile as sf
-from RUTTS import TTS
+from __future__ import annotations
+
+import os
+import re
+import sys
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import numpy.typing as npt
+
+from make_clips import CLIPS as BASE, PAUSE
+
+if TYPE_CHECKING:
+    from RUTTS import TTS
+
+Audio = npt.NDArray[np.float32]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-c = {'re': re}
-src = open(os.path.join(HERE, 'make_clips.py'), encoding='utf-8').read()
-exec(src[src.index('\nU = '):src.index('async def one')], c)   # только CLIPS, без импорта edge_tts
-CLIPS = c['CLIPS']
 HI = {   # приветствия при выборе голоса (hi у glados в VOICES в index.html), выпадает случайное
     'hi_glados1': 'Голосовой модуль активирован. Начинаем испытание. Постарайся не разочаровать меня сразу.',
     'hi_glados2': 'Привет. Я буду считать твои круги. Все. Даже медленные. Особенно медленные.',
@@ -35,7 +42,7 @@ RIDE = {   # фразы GLaDOS на трассе и при старте — то
     'gl_turn': 'Постарайся, чтобы первый поворот не стал последним.',
     'gl_trial': 'Начинается испытание на скорость, реакцию и умение проходить повороты. Два пункта из трёх у тебя есть. Не скажу, каких.',
 }
-CLIPS = {**CLIPS, **HI, **RIDE}
+CLIPS: dict[str, str] = {**BASE, **HI, **RIDE}
 WORDS = {              # слово → как читать во всех фрагментах (омографы, где словарь выбирает не тот вариант)
     'шесть': 'ш+есть', 'две': 'дв+е',
     'пятьдесят': 'пятьдес+ят', 'шестьдесят': 'шестьдес+ят', 'семьдесят': 'с+емьдесят', 'восемьдесят': 'в+осемьдесят',
@@ -60,49 +67,52 @@ NOISE, NOISE_W = 0.33, 0.5   # «дрожь» звука и длительнос
 TARGET_RMS = 0.14      # громкость речи как у фрагментов Светланы (медиана по snd/svetlana)
 SR = 22050             # модель всегда отдаёт 22050 Гц
 MODELS = os.environ.get('RUTTS_MODELS', os.path.expanduser('~/venvs/rutts-models'))   # иначе RUTTS качает модель в ./model
-FORCE, CHECK = '--force' in sys.argv, '--check' in sys.argv
-ONLY = [a for a in sys.argv[1:] if not a.startswith('--')]   # ключи: пересоздать только их
-PAUSE = re.compile(r'\s*\[(\d+(?:\.\d+)?)\]\s*')
 SMOOTH = 8   # фразы RIDE синтезируются столько раз, берётся прогон с самым ровным тоном: у модели бывают «вскрики» (скачок на октаву)
 
-def text_for(k):
+def text_for(k: str) -> str:
     return STRESS.get(k) or re.sub(r'[а-яё]+', lambda m: WORDS.get(m[0].lower(), m[0]), CLIPS[k], flags=re.I)
 
-def synth(tts, text):   # как TTS.__call__, но со своими NOISE/NOISE_W
+def synth(tts: TTS, text: str) -> Any:   # как TTS.__call__, но со своими NOISE/NOISE_W
     ids = np.expand_dims(np.array(tts._get_seq(text), dtype=np.int64), 0)
     return tts.model.run(None, {'input': ids, 'input_lengths': np.array([ids.shape[1]], dtype=np.int64),
                                 'scales': np.array([NOISE, SCALE, NOISE_W], dtype=np.float32), 'sid': None})[0][0, 0][0]
 
-def render(tts, text):
-    parts, out = PAUSE.split(text), []
+def render(tts: TTS, text: str) -> Audio:
+    parts, out = PAUSE.split(text), list[Audio]()
     for i, p in enumerate(parts):
         if i % 2: out.append(np.zeros(int(float(p) * SR), np.float32))
         elif p.strip(): out.append(trim(np.asarray(synth(tts, p), dtype=np.float32).ravel(), SR))
     return np.concatenate(out)
 
-def jump(x, n=int(.04 * SR), step=int(.0125 * SR)):   # самый резкий скачок тона между соседними кадрами, в полутонах
-    f = []
+def jump(x: Audio, n: int = int(.04 * SR), step: int = int(.0125 * SR)) -> float:   # самый резкий скачок тона между соседними кадрами, в полутонах
+    f: list[float] = []
     for i in range(0, len(x) - n, step):
         fr = x[i:i+n] - x[i:i+n].mean()
         if np.sqrt(np.mean(fr ** 2)) < 0.02: f.append(0); continue
         ac = np.correlate(fr, fr, 'full')[n-1:]; lo, hi = int(SR / 500), int(SR / 70)
-        k = lo + np.argmax(ac[lo:hi]); f.append(SR / k if ac[k] > 0.3 * ac[0] else 0)
-    return max((abs(12 * np.log2(b / a)) for a, b in zip(f, f[1:]) if a and b), default=0)
+        k = lo + int(np.argmax(ac[lo:hi])); f.append(SR / k if ac[k] > 0.3 * ac[0] else 0)
+    return max((abs(12 * float(np.log2(b / a))) for a, b in zip(f, f[1:]) if a and b), default=0)
 
-def trim(x, sr, thr=0.01, pad=0.03):
+def trim(x: Audio, sr: int, thr: float = 0.01, pad: float = 0.03) -> Audio:
     idx = np.flatnonzero(np.abs(x) > thr)
     if not len(idx): return x
     a, b = max(0, idx[0] - int(pad * sr)), min(len(x), idx[-1] + int(pad * sr))
     return x[a:b]
 
-def level(x):
+def level(x: Audio) -> Audio:
     v = x[np.abs(x) > 0.02]                       # громкость по звучащей части, без пауз
-    rms = np.sqrt(np.mean(v ** 2)) if len(v) else 1
-    y = x * (TARGET_RMS / max(rms, 1e-6))
-    peak = np.max(np.abs(y))
-    return y * (0.95 / peak) if peak > 0.95 else y
+    rms = float(np.sqrt(np.mean(v ** 2))) if len(v) else 1
+    y: Audio = x * np.float32(TARGET_RMS / max(rms, 1e-6))
+    peak = float(np.max(np.abs(y)))
+    return y * np.float32(0.95 / peak) if peak > 0.95 else y
 
-def main():
+def main() -> None:
+    if not sys.flags.utf8_mode:   # RUTTS читает словарь без encoding: на Windows (cp1251) не находит ни слова → «наль» вместо «ноль»
+        import subprocess; sys.exit(subprocess.call([sys.executable, '-X', 'utf8', *sys.argv]))
+    import soundfile as sf
+    from RUTTS import TTS
+    FORCE, CHECK = '--force' in sys.argv, '--check' in sys.argv
+    ONLY = [a for a in sys.argv[1:] if not a.startswith('--')]   # ключи: пересоздать только их
     out = os.path.join(HERE, 'snd', 'glados2'); os.makedirs(out, exist_ok=True)
     tts = TTS('TeraTTS/glados2-g2p-vits', save_path=MODELS, add_time_to_end=0.0)
     if CHECK:
@@ -117,4 +127,5 @@ def main():
         print(k, end=' ', flush=True)
     print('\nok', len(CLIPS))
 
-main()
+if __name__ == '__main__':
+    main()

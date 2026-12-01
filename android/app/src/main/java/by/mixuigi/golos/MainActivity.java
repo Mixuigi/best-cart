@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
 
     // onPause/onStop намеренно не трогают WebView: pauseTimers() остановил бы страницу в кармане
 
+    // OnBackInvokedCallback есть только с API 33, а minSdk 26 — остаёмся на старом обработчике
+    @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();

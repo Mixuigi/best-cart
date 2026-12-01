@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "node build.mjs",
     "test": "vitest run",
+    "check": "tsc --noEmit && vitest run",
+    "build": "node build.mjs",
+    "preview": "node build.mjs && python3 -m http.server 8765 --bind 127.0.0.1 --directory dist",
     "mutate": "stryker run"
   },
   "devDependencies": {

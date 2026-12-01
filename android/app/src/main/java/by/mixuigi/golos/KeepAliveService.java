@@ -41,7 +41,7 @@ public class KeepAliveService extends Service {
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "golos:keep");
         wake.acquire();
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-        wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "golos:wifi");
+        wifi = wm.createWifiLock(wifiMode(), "golos:wifi");
         wifi.acquire();
 
         session = new MediaSession(this, "golos");
@@ -79,6 +79,12 @@ public class KeepAliveService extends Service {
         else
             startForeground(1, build());
         return START_STICKY;
+    }
+
+    // HIGH_PERF устарел с API 29, но на старых Android без него Wi-Fi засыпает при выключенном экране
+    @SuppressWarnings("deprecation")
+    static int wifiMode() {
+        return WifiManager.WIFI_MODE_FULL_HIGH_PERF;
     }
 
     Notification build() {
