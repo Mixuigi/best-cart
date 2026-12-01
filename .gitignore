@@ -6,3 +6,5 @@ node_modules/
 dist/
 reports/
 .stryker-tmp/
+__pycache__/
+.mypy_cache/
