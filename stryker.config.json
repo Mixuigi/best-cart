@@ -8,5 +8,5 @@
   "jsonReporter": {"fileName": "reports/mutation/mutation.json"},
   "thresholds": {"high": 85, "low": 70, "break": null},
   "tempDirName": ".stryker-tmp",
-  "concurrency": 4
+  "concurrency": 6
 }
