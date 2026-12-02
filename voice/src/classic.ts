@@ -1,5 +1,5 @@
-/* Голос круга, новый интерфейс (next.html): вкладки Заезд · Табло · Настройки, светлая тема, секретная GLaDOS.
-   Логика — копия app.ts (классическая страница, её грузит APK); общие модули расширяются только совместимо. */
+/* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono.
+   Протокол тот же, что в пит-радаре: WebSocket, JSON-снимок + диффы. */
 import {CLIP_KEYS, LETTER_CLIPS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
@@ -32,7 +32,7 @@ const curVoice = (): VoiceDef | null => cfg.voice.startsWith('nn:') ? VOICES[cfg
 
 const Clips = {                              // нейроголос: заранее скачанные фрагменты, склейка через WebAudio
   ctx: null as AudioContext | null, buf: {} as Record<string, AudioBuffer>, name: null as string | null, ready: false, loading: false,
-  errs: [] as string[], miss: new Set<string>(), until: 0, live: new Set<AudioScheduledSourceNode>(),
+  errs: [] as string[], until: 0, live: new Set<AudioScheduledSourceNode>(),
   audio(): AudioContext {
     if(!this.ctx){ const AC = window.AudioContext ?? window.webkitAudioContext; if(!AC) throw new Error('Нет WebAudio'); this.ctx = new AC(); }
     return this.ctx;
@@ -43,17 +43,15 @@ const Clips = {                              // нейроголос: заран
   async load(name: string): Promise<void> {
     if(this.name === name && (this.ready || this.loading)) return;
     if(this.name !== name) this.buf = {};
-    this.name = name; this.ready = false; this.loading = true; this.errs = []; this.miss.clear();
-    const own = Object.values(VOICES).filter(v => v.clips === name);
-    const opt = [...own.flatMap(v => v.unlock ? [v.unlock] : []), ...LETTER_CLIPS];   // необязательные: нет файла — не ошибка
-    const hi = own.flatMap(v => [...(v.unlock ? [v.unlock] : []), ...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
-    const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS, ...opt])].filter(k => !buf[k]);
+    this.name = name; this.ready = false; this.loading = true; this.errs = [];
+    const hi = Object.values(VOICES).filter(v => v.clips === name).flatMap(v => [...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
+    const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS, ...LETTER_CLIPS])].filter(k => !buf[k]);
     let next = 0;
     const worker = async (): Promise<void> => {
       while(next < todo.length && this.name === name){
         const k = todo[next++];
         if(k == null) break;
-        const isOpt = opt.includes(k);
+        const opt = LETTER_CLIPS.includes(k);   // букву без фрагмента пропускаем молча
         for(let a = 0; a < 3 && !buf[k]; a++){
           try{
             const r = await fetch(`snd/${name}/${k}.mp3`);
@@ -61,7 +59,7 @@ const Clips = {                              // нейроголос: заран
             buf[k] = trimSilence(await ctx.decodeAudioData(await r.arrayBuffer()));
             Greet.check();
           }catch(e){
-            if(isOpt){ this.miss.add(k); Greet.check(); break; }
+            if(opt) break;
             if(a === 2) this.errs.push(k + ': ' + (e instanceof Error ? e.message : String(e)));
             else await new Promise(res => setTimeout(res, 600 * (a + 1)));
           }
@@ -180,31 +178,27 @@ const Voice = {
   cancel(): void { Clips.cancel(); if('speechSynthesis' in window) speechSynthesis.cancel(); window.GolosApp?.stopSpeak(); },
   fill(): void {
     const sel = $<HTMLSelectElement>('#voice');
-    sel.innerHTML = Object.entries(VOICES).filter(([, v]) => !v.secret || Secret.open()).map(([k, v]) => `<option value="nn:${k}">${v.name}</option>`).join('');
+    sel.innerHTML = Object.entries(VOICES).map(([k, v]) => `<option value="nn:${k}">${v.name}</option>`).join('');
     sel.value = cfg.voice;
     if(sel.value !== cfg.voice) sel.value = 'nn:svetlana';
   }
 };
 function loadVoice(): void { const v = curVoice(); if(v) void Clips.load(v.clips); }
 // Приветствие при выборе голоса — его же голосом, как только фрагмент докачался; не успел за 20 с — молчим
-// first — необязательный фрагмент, который важнее приветствия (фраза открытия секрета): пока он грузится — ждём, нет файла — приветствие
 const Greet = {
-  want: null as {clips: string; ks: string[]; until: number} | null, lastK: null as string | null,
-  ask(first?: string): void {
+  want: null as {clips: string; k: string; until: number} | null, lastK: null as string | null,
+  ask(): void {
     const v = curVoice(); if(!v?.hi) return;
     const k = pick(v.hi, this.lastK); if(!k) return;
     this.lastK = k;
-    this.want = {clips:v.clips, ks:first ? [first, k] : [k], until:Date.now() + 20000};
+    this.want = {clips:v.clips, k, until:Date.now() + 20000};
     void Clips.audio().resume(); this.check();
   },
   check(): void {
     const w = this.want; if(!w) return;
     if(Date.now() > w.until || curVoice()?.clips !== w.clips){ this.want = null; return; }
-    if(Clips.name !== w.clips) return;
-    const k = w.ks.find(k => !Clips.miss.has(k));
-    if(!k){ this.want = null; return; }
-    if(!Clips.buf[k]) return;
-    this.want = null; Voice.cancel(); Clips.play([k, '.']);
+    if(Clips.name !== w.clips || !Clips.buf[w.k]) return;
+    this.want = null; Voice.cancel(); Clips.play([w.k, '.']);
   }
 };
 // Пробная фраза («Проверить голос», ползунок громкости): пока она звучит, повторные нажатия игнорируются, а не встают в очередь
@@ -386,7 +380,7 @@ const Sim = {
   toggle(): void { if(this.on) this.end(); else this.begin(); },
   begin(): void {
     $('#simLog').innerHTML = '';
-    if(!cfg.num){ this.note('Укажи номер карта в Настройках → «Карт и трасса».'); return; }
+    if(!cfg.num){ this.note('Укажи номер карта в «Мой карт».'); return; }
     const plan = parsePlan(cfg.simPlan);
     if(typeof plan === 'string'){ this.note(`Не понял «${plan}». Пример: 13*3 5*4 7 x r`); return; }
     if(running) stop();
@@ -491,96 +485,24 @@ const Pocket = {
   }
 };
 
-/* ---------- Секрет: GLaDOS открывается удержанием «Проверить голос» 5 с ---------- */
-// Отдельный ключ: normCfg и классическая страница его не трогают
-const SECRET_KEY = 'lapvoice.glados';
-const Secret = {
-  open(): boolean { try{ return localStorage.getItem(SECRET_KEY) === '1'; }catch{ return false; } },
-  set(on: boolean): void { try{ if(on) localStorage.setItem(SECRET_KEY, '1'); else localStorage.removeItem(SECRET_KEY); }catch{ /* приватный режим */ } },
-  unlock(): void {
-    this.set(true);
-    const g = document.createElement('div'); g.id = 'glitch'; document.body.append(g); setTimeout(() => g.remove(), 800);
-    cfg.voice = 'nn:glados'; save(); Voice.fill(); loadVoice();
-    Greet.ask(curVoice()?.unlock);           // одна фраза: открытие, а без её фрагмента — обычное приветствие
-    ui();
-  },
-  reset(): void {
-    this.set(false);
-    if(curVoice()?.secret){ cfg.voice = 'nn:svetlana'; save(); loadVoice(); }
-    Voice.fill(); ui();
-  },
-  // с 2 с кнопка едва заметно «глючит», с 3.5 с — сильнее, на 5 с — открытие; отпустил раньше — молча сброс
-  hold(btn: HTMLElement, tap: () => void): void {
-    let t: Array<ReturnType<typeof setTimeout>> = [], fired = false;
-    const reset = (): void => { t.forEach(clearTimeout); t = []; btn.classList.remove('g1', 'g2'); };
-    btn.addEventListener('pointerdown', () => {
-      reset(); fired = false;
-      if(this.open()) return;
-      t = [setTimeout(() => btn.classList.add('g1'), 2000),
-        setTimeout(() => { btn.classList.remove('g1'); btn.classList.add('g2'); }, 3500),
-        setTimeout(() => { reset(); fired = true; this.unlock(); }, 5000)];
-    });
-    for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, reset);
-    btn.addEventListener('contextmenu', e => e.preventDefault());
-    btn.addEventListener('click', () => { if(fired){ fired = false; return; } tap(); });
-  }
-};
-
-/* ---------- Тема: Авто (по системе) / Светлая / Тёмная; до отрисовки её ставит inline-скрипт в <head> ---------- */
-type ThemeName = 'auto' | 'light' | 'dark';
-const THEME_KEY = 'lapvoice.theme';
-const Theme = {
-  get(): ThemeName { try{ const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; }catch{ return 'auto'; } },
-  set(t: ThemeName): void {
-    try{ if(t === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); }catch{ /* приватный режим */ }
-    this.apply();
-  },
-  apply(): void {
-    const t = this.get(), h = document.documentElement;
-    if(t === 'auto') delete h.dataset['theme']; else h.dataset['theme'] = t;
-    const dark = t === 'dark' || t === 'auto' && !(window.matchMedia?.('(prefers-color-scheme: light)')?.matches ?? false);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0d1113' : '#eef2f3');
-    window.GolosApp?.setBars?.(dark);        // есть только в новом APK
-  }
-};
-
-/* ---------- Вкладки. «Назад» (WebView goBack на Android, кнопка браузера): с Табло/Настроек — на Заезд ---------- */
-type Tab = 'run' | 'board' | 'set';
-const TAB_EL: Readonly<Record<Tab, string>> = {run:'#tabRun', board:'#tabBoard', set:'#tabSet'};
-const tabOf = (x: unknown): Tab => x && typeof x === 'object' && 'tab' in x && (x.tab === 'board' || x.tab === 'set') ? x.tab : 'run';
-let tabNow: Tab = 'run';
-function show(t: Tab): void {
-  tabNow = t;
-  for(const k of ['run', 'board', 'set'] as const) $(TAB_EL[k]).hidden = k !== t;
-  for(const b of document.querySelectorAll<HTMLElement>('.nav [data-tab]')) b.setAttribute('aria-selected', String(b.dataset['tab'] === t));
-  document.documentElement.scrollTop = 0;
-  ui();
-}
-function goTab(t: Tab): void {
-  if(t === tabNow) return;
-  if(t === 'run'){ if(tabOf(history.state) !== 'run') history.back(); else show('run'); return; }
-  if(tabNow === 'run') history.pushState({tab:t}, ''); else history.replaceState({tab:t}, '');
-  show(t);
-}
-addEventListener('popstate', e => show(tabOf(e.state)));
-
 /* ---------- UI ---------- */
 const byPos = (a: Comp, b: Comp): number => (num(a[F.POS]) || 99) - (num(b[F.POS]) || 99);
 const hasNum = (c: Comp): boolean => c[F.NUM] != null && c[F.NUM] !== '';
 // Табло всех картов, как на сайте тайминга; строку не нажать — чтобы на ходу случайно не сменить свой карт
 function renderBoard(): void {
+  $('#boardBtn').textContent = cfg.board ? '📋 Скрыть табло' : '📋 Табло: все карты';
+  if(!cfg.board) return;
   const rows = Object.values(KC.comp).filter(hasNum).sort(byPos);
   const best = Math.min(...rows.map(c => num(c[F.BEST]) > 0 ? num(c[F.BEST]) : Infinity));
   $('#boardBody').innerHTML = rows.length ? rows.map(c => `<tr class="${isMe(c) ? 'me' : ''}">
       <td>${c[F.POS] || ''}</td><td><b>${esc(c[F.NUM])}</b></td><td class="nm">${esc(c[F.TEAM] || c[F.NAME] || '')}</td>
       <td>${fmt(num(c[F.LAST1]))}</td><td class="${num(c[F.BEST]) === best ? 'tb' : ''}">${fmt(num(c[F.BEST]))}</td>
       <td>${c[F.LAPS] ?? ''}</td><td>${c[F.POS] === 1 ? '' : fmtGap(numOrNull(c[F.DIFF])).replace('—', '')}</td></tr>`).join('')
-    : `<tr><td colspan="7" class="empty">${running ? 'Ждём данные: таблица заполнится, когда на треке идёт заезд.' : 'Нажми СТАРТ на вкладке «Заезд» — табло подключится к таймингу.'}</td></tr>`;
+    : `<tr><td colspan="7" class="hint" style="text-align:left;white-space:normal">${running ? 'Ждём данные: таблица заполнится, когда на треке идёт заезд.' : 'Нажми СТАРТ — табло подключится к таймингу.'}</td></tr>`;
 }
 
 function renderRun(): void {
   $('#tauntRow').hidden = !curVoice()?.taunts;   // «Приколдесы» есть только у GLaDOS
-  $('#leaderWhenRow').hidden = cfg.leaderMode === 'off';
   const on = running && KC.status === 'on';
   $('#runbar').hidden = !on;
   if(!on) return;
@@ -596,33 +518,31 @@ function renderRun(): void {
 const LEADER_LBL = {p1best:'Лидер, лучший', p1last:'Лидер, последний', best:'Лучший заезда', off:'Лидер'} as const;
 function ui(): void {
   renderRun();
-  const st = KC.status, where = trackName(cfg.track) || 'своя трасса';
+  const st = KC.status;
   $('#dot').className = 'dot ' + (st === 'on' ? 'on' : st === 'off' ? '' : 'wait');
-  $('#run').textContent = Sim.on ? 'симуляция заезда' : !running ? where + ' · остановлено' :
-    st === 'on' ? [where, KC.runName].filter(Boolean).join(' · ') :
-    st === 'idle' ? where + ': активного заезда нет' : st === 'wait' ? 'подключаюсь…' : 'нет связи, переподключаюсь…';
-  $('#goTxt').textContent = running ? 'СТОП' : 'СТАРТ';
-  $('#go').querySelector('use')?.setAttribute('href', running ? '#i-stop' : '#i-play');
+  $('#run').textContent = Sim.on ? 'симуляция заезда' : !running ? 'остановлено' :
+    st === 'on' ? (trackName(cfg.track) || 'тайминг на связи') :
+    st === 'idle' ? (trackName(cfg.track) || 'тайминг на связи') + ': активного заезда нет' : st === 'wait' ? 'подключаюсь…' : 'нет связи, переподключаюсь…';
+  $('#go').textContent = running ? '■ СТОП' : '▶ СТАРТ';
   $('#go').className = 'go' + (running ? ' stop' : '');
-  $('#testTxt').textContent = Sim.on ? 'Остановить симуляцию' : 'Запустить симуляцию';
+  $('#test').textContent = Sim.on ? '■ Остановить симуляцию' : '🧪 Запустить симуляцию';
   $('#kNum').textContent = cfg.num || '—';
-  $('#kartLinkTxt').textContent = 'Карт ' + (cfg.num || '—') + ' · ' + where;
   const me = Object.values(KC.comp).find(isMe);
   $('#lap').textContent = last ? fmt(last.lt) : me && num(me[F.LAST1]) > 0 ? fmt(num(me[F.LAST1])) : '-:--.--';
   $('#lap').className = 'lap' + (last?.pb ? ' pb' : '');
   $('#pkLap').textContent = last ? fmt(last.lt) : '';
-  if(tabNow === 'board') renderBoard();
+  renderBoard();
   $('#best').textContent = fmt(me ? num(me[F.BEST]) : last?.best);
   $('#pos').textContent = String((me ? me[F.POS] : last?.pos) || '—');
   $('#laps').textContent = String((me ? me[F.LAPS] : last?.n) ?? '—');
   $('#gap').textContent = fmtGap(me ? numOrNull(me[F.DIFF]) : last?.gap);
   $('#leaderLbl').textContent = LEADER_LBL[cfg.leaderMode];
   $('#leader').textContent = last?.me1 ? 'ты лидер' : fmt(last?.leader);
-  const hint = cfg.voice.startsWith('nn:') && !Voice.neural()
-      ? `Загружаю голос «${esc(curVoice()?.name ?? '')}»: ${Clips.progress()}/${CLIP_KEYS.length}… пока говорит системный голос.`
-        + (Clips.errs.length ? `<br>Не скачалось ${Clips.errs.length}, пробую снова. ${esc(Clips.errs[0])}` : '')
-    : running && cfg.keep === 0 && !window.GolosApp ? 'Фоновый звук выключен — при выключенном экране браузер может заснуть.' : '';
-  $('#bgHint').innerHTML = hint; $('#bgHint').hidden = !hint;
+  $('#bgHint').innerHTML = cfg.voice.startsWith('nn:') && !Voice.neural()
+      ? `<span class="warn">Загружаю голос «${esc(curVoice()?.name ?? '')}»: ${Clips.progress()}/${CLIP_KEYS.length}… пока говорит системный голос.`
+        + (Clips.errs.length ? `<br>Не скачалось ${Clips.errs.length}, пробую снова. ${esc(Clips.errs[0])}` : '') + '</span>'
+    : window.GolosApp ? '📱 Приложение: работает в фоне, экран можно выключать.'
+    : running && cfg.keep === 0 ? '<span class="warn">Фоновый звук выключен — при выключенном экране браузер может заснуть.</span>' : '';
   const chips = Object.values(KC.comp).filter(hasNum).sort(byPos);
   $('#chips').innerHTML = chips.length
     ? chips.map(c => `<button class="chip${isMe(c) ? ' sel' : ''}" data-n="${esc(c[F.NUM])}">${esc(c[F.NUM])}<i>${esc(c[F.TEAM] || c[F.NAME] || '')}</i></button>`).join('')
@@ -633,49 +553,33 @@ function ui(): void {
 }
 
 const closestData = (e: Event, attr: string): HTMLElement | null => e.target instanceof Element ? e.target.closest<HTMLElement>(`[${attr}]`) : null;
-const SEGS = ['rep', 'rate', 'leaderWhen', 'keep', 'simEvery'] as const;
-const SWITCHES: readonly BoolKey[] = ['sayPos', 'sayGap', 'sayTaunt', 'sayPb', 'sayConn'];
-function mark(el: HTMLElement, v: string): void { for(const b of el.querySelectorAll<HTMLElement>('[data-v]')) b.setAttribute('aria-checked', String(b.dataset['v'] === v)); }
-function syncControls(): void {
-  for(const id of SEGS) mark($('#' + id), String(cfg[id]));
-  mark($('#theme'), Theme.get());
-  for(const id of SWITCHES) $('#' + id).setAttribute('aria-checked', String(cfg[id]));
-  for(const id of ['voice', 'leaderMode'] as const) $<HTMLSelectElement>('#' + id).value = cfg[id];
-}
-function setCfg(id: 'voice' | 'leaderMode' | 'track' | typeof SEGS[number], v: string): void {
-  Object.assign(cfg, normCfg({...cfg, [id]: v}, Object.keys(VOICES)));   // строку из контрола — в тип поля
-  save();
-  if(id === 'keep' && running) Keep.start();
-  if(id === 'voice'){ loadVoice(); Greet.ask(); }
-  if(id === 'track' && running){ KC.close(); KC.comp = {}; KC.open(); }
-  syncControls(); ui();
-}
 function bind(): void {
-  for(const id of ['voice', 'leaderMode'] as const){ const el = $<HTMLSelectElement>('#' + id); el.onchange = () => setCfg(id, el.value); }
-  for(const id of SEGS) $('#' + id).onclick = e => { const b = closestData(e, 'data-v'); if(b) setCfg(id, b.dataset['v'] ?? ''); };
-  for(const id of SWITCHES){ const el = $('#' + id); el.onclick = () => { cfg[id] = !cfg[id]; save(); syncControls(); }; }
-  $('#theme').onclick = e => { const v = closestData(e, 'data-v')?.dataset['v']; if(v === 'auto' || v === 'light' || v === 'dark'){ Theme.set(v); syncControls(); } };
-  window.matchMedia?.('(prefers-color-scheme: light)')?.addEventListener?.('change', () => Theme.apply());
+  const selects = ['rep', 'leaderMode', 'leaderWhen', 'voice', 'rate', 'keep', 'track', 'boost', 'simEvery'] as const;
+  for(const id of selects){
+    const el = $<HTMLInputElement | HTMLSelectElement>('#' + id); el.value = String(cfg[id]);
+    el.onchange = () => {
+      Object.assign(cfg, normCfg({...cfg, [id]: el.value}, Object.keys(VOICES)));   // строку из <select> — в тип поля
+      save(); if(id === 'keep' && running) Keep.start(); if(id === 'voice'){ loadVoice(); Greet.ask(); } if(id === 'track' && running){ KC.close(); KC.comp = {}; KC.open(); } ui();
+    };
+  }
+  const checks: readonly BoolKey[] = ['sayPos','sayGap','sayTaunt','sayPb','sayConn'];
+  for(const id of checks){ const el = $in('#' + id); el.checked = cfg[id]; el.onchange = () => { cfg[id] = el.checked; save(); }; }
   const numEl = $in('#num'); numEl.value = cfg.num;
   numEl.oninput = () => { cfg.num = cleanKart(numEl.value); if(numEl.value !== cfg.num) numEl.value = cfg.num; save(); last = null; ui(); };
   $('#chips').onclick = e => { const b = closestData(e, 'data-n'); if(!b) return; cfg.num = normKart(b.dataset['n'] ?? ''); numEl.value = cfg.num; save(); last = null; ui(); };
   $('#go').onclick = () => running ? stop() : start();
   $('#again').onclick = repeatLast;
   Pocket.bind();
-  $('.nav').onclick = e => { const t = closestData(e, 'data-tab')?.dataset['tab']; if(t === 'run' || t === 'board' || t === 'set') goTab(t); };
-  $('#kartLink').onclick = () => { goTab('set'); $('#secKart').scrollIntoView?.(); };
+  $('#board').hidden = !cfg.board;
+  $('#boardBtn').onclick = () => { cfg.board = !cfg.board; save(); $('#board').hidden = !cfg.board; ui(); };
   const showBoost = (): void => { $('#boostVal').textContent = Math.round(cfg.boost * 100) + ' %'; };
-  $in('#boost').value = String(cfg.boost);
   $('#boost').addEventListener('input', () => { cfg.boost = +$in('#boost').value; showBoost(); });
   $('#boost').addEventListener('change', () => { save(); Sample.say([...lapKeys(64326), '.']); });
   showBoost();
   // в Android-приложении: во время звонка Discord кнопки меняют громкость звонка, а не медиа — поднимаем медиа отсюда
   const app = window.GolosApp;
-  if(app?.maxVolume){ $('#maxVolRow').hidden = false; $('#maxVol').onclick = () => app.maxVolume?.(); }
-  $('#bgApp').hidden = !app; $('#bgWeb').hidden = !!app;
-  Secret.hold($('#testV'), () => Sample.say([...lapKeys(64326), '.', 'leader', ',', ...lapKeys(63412), '.']));
-  $('#unlockReset').onclick = () => Secret.reset();
-  $('#ver').textContent = 'Сборка ' + (new URL(import.meta.url).searchParams.get('v') ?? 'локальная');
+  if(app?.maxVolume){ $('#maxVol').hidden = false; $('#maxVol').onclick = () => app.maxVolume?.(); }
+  $('#testV').onclick = () => Sample.say([...lapKeys(64326), '.', 'leader', ',', ...lapKeys(63412), '.']);
   $('#test').onclick = () => Sim.toggle();
   const plan = $in('#simPlan'); plan.value = cfg.simPlan; plan.oninput = () => { cfg.simPlan = plan.value; save(); };
   const q = $in('#trackQ'), list = $('#tlist');
@@ -692,15 +596,13 @@ function bind(): void {
     const b = closestData(e, 'data-id'); if(!b) return;
     q.value = ''; draw();
     if(b.dataset['id'] === 'custom'){ custom = true; showCur(); $('#track').focus(); return; }
-    custom = false; $in('#track').value = b.dataset['id'] ?? ''; showCur(); setCfg('track', b.dataset['id'] ?? '');
+    custom = false; cfg.track = b.dataset['id'] ?? ''; $in('#track').value = cfg.track; save(); showCur();
+    if(running){ KC.close(); KC.comp = {}; KC.open(); }
+    ui();
   };
-  const tr = $in('#track'); tr.value = cfg.track;
-  tr.addEventListener('change', () => { setCfg('track', tr.value.trim()); showCur(); });
-  showCur(); syncControls();
+  $('#track').addEventListener('change', showCur);
+  showCur();
 }
-if(cfg.voice === 'nn:glados') Secret.set(true);   // GLaDOS уже выбрана — после обновления не пропадает
-if(tabOf(history.state) !== 'run') history.replaceState(null, '');   // после перезагрузки — всегда Заезд
-Theme.apply();
 Voice.fill();
 loadVoice(); bind(); ui();
 setInterval(() => { const d = new Date(); $('#clock').textContent = d.toTimeString().slice(0,8); renderRun(); }, 1000);

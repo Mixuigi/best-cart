@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Голос круга</title>
+<meta name="theme-color" content="#0d1113">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#0d1113; --panel:#161c1f; --line:#263034; --fg:#e8eef0; --dim:#8a989d;
+  --acc:#ffcc00; --ok:#36d07a; --bad:#ff5a4f; --btn:#222b2f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 'Roboto Condensed',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--ok)} .dot.wait{background:var(--acc)}
+.top .run{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.kart{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.kart b{color:var(--acc);font-size:28px;letter-spacing:0}
+.runbar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.runbar small{color:var(--dim);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.rn{display:flex;flex-direction:column;min-width:0}
+.rn b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttg{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.ttg b{font:700 30px/1.1 'Roboto Mono',ui-monospace,monospace}
+.ttg.red b,.ttg.red small{color:var(--bad)} .ttg.warm b{color:var(--acc)} .ttg.fin b{color:var(--dim)}
+.lap{font:700 clamp(56px,19vw,96px)/1 'Roboto Mono',ui-monospace,monospace;letter-spacing:-.02em}
+.lap.pb{color:var(--ok)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:17px;color:var(--dim)}
+.sub b{color:var(--fg);font-family:'Roboto Mono',monospace;font-weight:500}
+button{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:12px;min-height:52px;padding:0 14px;cursor:pointer}
+button:active{transform:scale(.98)}
+.go{min-height:76px;font-size:24px;font-weight:700;letter-spacing:.04em;background:var(--acc);color:#141414;border:0}
+.go.stop{background:var(--btn);color:var(--fg);border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+label span{min-width:0}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+input[type=checkbox]{width:28px;height:28px;min-height:0;accent-color:var(--acc)}
+input.num{width:110px;font:700 26px 'Roboto Mono',monospace;text-align:center}
+select{max-width:60%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 12px;font-size:15px;border-radius:10px}
+.chip.sel{background:var(--acc);color:#141414;border-color:var(--acc)}
+.chip i{font-style:normal;color:var(--dim);margin-left:6px}
+.chip.sel i{color:#3b3b3b}
+.hint{color:var(--dim);font-size:14px;margin:0}
+.laps{display:flex;flex-direction:column;gap:2px;font:500 16px 'Roboto Mono',monospace}
+.laps div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line)}
+.laps .pb{color:var(--ok)}
+.warn{color:var(--acc)}
+.simlog{display:flex;flex-direction:column;gap:2px;font:13px/1.35 'Roboto Mono',monospace;max-height:340px;overflow-y:auto}
+.simlog div{padding:4px 2px;border-bottom:1px solid var(--line)}
+.simlog .hit{color:var(--ok)}
+.simlog .sys{color:var(--dim)}
+.pocketBtn{width:100%}
+#trackQ{width:100%;font-size:17px}
+.tlist{display:flex;flex-direction:column;gap:6px}
+.tlist button{text-align:left;min-height:48px;display:flex;flex-direction:column;justify-content:center;padding:6px 12px;gap:1px}
+.tlist button small{color:var(--dim);font-size:13px}
+.tlist button.sel{border-color:var(--acc)}
+.boardWrap{overflow-x:auto;margin:0 -8px}
+.board{width:100%;border-collapse:collapse;font:500 14px 'Roboto Mono',ui-monospace,monospace}
+.board th{font:700 12px 'Roboto Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:right;padding:4px 3px 8px;border-bottom:1px solid var(--line)}
+.board td{padding:9px 3px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+.board th:nth-child(3),.board td:nth-child(3){text-align:left}
+.board td.nm{font-family:'Roboto Condensed',sans-serif;max-width:72px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.board tr.me td{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--fg)}
+.board tr.me td:nth-child(2){color:var(--acc)}
+.board .tb{color:var(--ok)}
+#pocket{position:fixed;inset:0;z-index:100;background:#000;color:#2a2a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  touch-action:none;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+#pocket .pk-lap{font:700 64px 'Roboto Mono',monospace}
+#pocket .pk-hint{font-size:15px;text-align:center}
+#pkExit{background:#222;color:#ddd;border-color:#444;min-height:64px;min-width:200px;font-size:20px}
+</style>
+
+<div class="wrap">
+  <div class="top"><span class="dot" id="dot"></span><span class="run" id="run">не подключено</span><span id="clock"></span></div>
+
+  <div class="big">
+    <div class="runbar" id="runbar" hidden>
+      <div class="rn"><small id="raceName"></small><b id="runName"></b></div>
+      <div class="ttg" id="ttgBox"><small id="ttgLbl"></small><b id="ttg"></b></div>
+    </div>
+    <div class="kart"><span>Карт</span><b id="kNum">—</b></div>
+    <div class="lap" id="lap">-:--.--</div>
+    <div class="sub">
+      <span>Лучший <b id="best">—</b></span>
+      <span>Поз. <b id="pos">—</b></span>
+      <span>Кругов <b id="laps">—</b></span>
+      <span>Отст. <b id="gap">—</b></span>
+    </div>
+    <div class="sub"><span id="leaderLbl">Лидер</span><b id="leader">—</b></div>
+  </div>
+
+  <button class="go" id="go">▶ СТАРТ</button>
+  <div class="row">
+    <button id="again">🔁 Повторить</button>
+    <button id="testV">🔊 Проверить голос</button>
+  </div>
+  <button class="pocketBtn" id="boardBtn">📋 Табло: все карты</button>
+  <div class="card" id="board" hidden>
+    <h2>Табло</h2>
+    <div class="boardWrap"><table class="board">
+      <thead><tr><th>П</th><th>№</th><th>Пилот</th><th>Посл.</th><th>Лучш.</th><th>Кр</th><th>Отст.</th></tr></thead>
+      <tbody id="boardBody"></tbody>
+    </table></div>
+  </div>
+  <button class="pocketBtn" id="pocketOn">🌑 Карманный режим (экран не гаснет, но чёрный)</button>
+  <p class="hint" id="bgHint"></p>
+  <div id="pocket" hidden>
+    <div class="pk-lap" id="pkLap"></div>
+    <div class="pk-hint">Карманный режим: экран чёрный и не реагирует на касания.<br>Выйти — удерживай палец 3 с, затем нажми «Выйти».</div>
+    <button id="pkExit" hidden>Выйти</button>
+  </div>
+
+  <div class="card">
+    <h2>Мой карт</h2>
+    <label><span>Номер карта (в марафоне — номер команды)</span><input class="num" id="num" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6"></label>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Что говорить</h2>
+    <label><span>Повторов времени круга</span><select id="rep"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    <label><span>Время лидера</span><select id="leaderMode">
+      <option value="p1best">лучший круг лидера</option>
+      <option value="p1last">последний круг лидера</option>
+      <option value="best">лучший круг заезда</option>
+      <option value="off">не говорить</option>
+    </select></label>
+    <label><span>Когда говорить лидера</span><select id="leaderWhen">
+      <option value="new">только когда улучшил</option>
+      <option value="each">после каждого круга</option>
+    </select></label>
+    <label><span>Позиция</span><input type="checkbox" id="sayPos"></label>
+    <label><span>Отставание от лидера</span><input type="checkbox" id="sayGap"></label>
+    <label id="tauntRow"><span>Приколдесы<br><small class="hint">фразы GLaDOS на старте и на трассе</small></span><input type="checkbox" id="sayTaunt"></label>
+    <label><span>«Твой лучший круг» при личном рекорде</span><input type="checkbox" id="sayPb"></label>
+    <label><span>Предупреждать о потере связи</span><input type="checkbox" id="sayConn"></label>
+    <label><span>Голос</span><select id="voice"></select></label>
+    <label><span>Громкость голоса <b id="boostVal"></b><br><small class="hint">выше 100 % — для Discord и шлема; системный голос не усиливается</small></span><input type="range" id="boost" min="1" max="4" step="0.25" style="width:45%"></label>
+    <button id="maxVol" hidden>🔊 Громкость медиа телефона на максимум</button>
+    <label><span>Темп (у нейроголоса — только паузы)</span><select id="rate"><option value="0.9">медленно</option><option value="1">обычно</option><option value="1.15">быстрее</option><option value="1.3">быстро</option></select></label>
+  </div>
+
+  <div class="card">
+    <h2>Работа в кармане</h2>
+    <label><span>Фоновый звук (держит страницу живой при выключенном экране)</span><select id="keep"><option value="2">тихий шум</option><option value="1">почти тишина</option><option value="0">выкл</option></select></label>
+    <p class="hint">Перед заездом: нажать СТАРТ, заблокировать экран, телефон в карман. Кнопка паузы на наушниках повторяет последний круг. В настройках Android для Chrome: Батарея → «Без ограничений». Проверить в кармане — симулятор ниже с кругом каждые 20 с.</p>
+  </div>
+
+  <div class="card">
+    <h2>Круги</h2>
+    <div class="laps" id="list"><p class="hint">Пока нет кругов</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Симулятор заезда</h2>
+    <p class="hint">Фейковый заезд идёт через тот же разбор тайминга, что и настоящий: видно, что и на каком круге прозвучит. Твой карт — номер из «Мой карт».</p>
+    <label><span>Позиции по кругам</span><input id="simPlan" style="width:60%" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="hint"><b>13*10</b> — 10 кругов на 13-м месте, <b>x</b> — круг без связи (пропущен), <b>r</b> — переподключение без пропуска. Пусто — позиции случайные, без конца.</p>
+    <label><span>Круг каждые</span><select id="simEvery"><option value="1">1 с — только текст</option><option value="6">6 с</option><option value="20">20 с — тест в кармане</option></select></label>
+    <button id="test">🧪 Запустить симуляцию</button>
+    <div class="simlog" id="simLog"></div>
+  </div>
+
+  <div class="card">
+    <h2>Тайминг</h2>
+    <label><span>Трасса</span><b id="trackCur" style="text-align:right"></b></label>
+    <input id="trackQ" type="search" placeholder="Поиск: название, город…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="tlist" id="tlist"></div>
+    <label id="trackRow"><span>trackId</span><input id="track" style="width:60%" autocomplete="off"></label>
+    <p class="hint">Любая трасса на Kart Chrono: онлайн-табло вида <b>название.kartchrono.com/online</b>. Нет в списке — набери что угодно и выбери «Другая трасса»: trackId есть в исходнике той страницы.</p>
+  </div>
+</div>
+
+<script type="module" src="src/app.js"></script>
