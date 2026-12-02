@@ -1,12 +1,13 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono (index.html, его грузит и APK).
    Вкладки Заезд · Табло · Настройки, темы, секретная GLaDOS. Классический интерфейс заморожен в classic.html + classic.ts. */
-import {CLIP_KEYS, LETTER_CLIPS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
+import {CLIP_KEYS, LETTER_CLIPS, isTimeKey, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
 import {loadCfg, normCfg, saveCfg, type BoolKey, type Cfg} from './cfg.js';
 import {F, KC_WS, isMsg, judgeLeader, num, runClock, str, type Comp, type Msg, type RunState, type SaidLeader, type Val} from './kc.js';
 import {parsePlan, type PlanStep} from './plan.js';
 import {VOICES, type VoiceDef} from './voices.js';
+import {stretch} from './stretch.js';
 
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string): T => {
@@ -29,10 +30,13 @@ let running = false, last: Lap | null = null;
 const laps: Lap[] = [];
 
 const curVoice = (): VoiceDef | null => cfg.voice.startsWith('nn:') ? VOICES[cfg.voice.slice(3)] ?? null : null;
+const MAX_RATE = 1.5;
+const voiceRate = (): number => Math.min(cfg.rate, curVoice()?.maxRate ?? MAX_RATE);
 
 const Clips = {                              // нейроголос: заранее скачанные фрагменты, склейка через WebAudio
   ctx: null as AudioContext | null, buf: {} as Record<string, AudioBuffer>, name: null as string | null, ready: false, loading: false,
   errs: [] as string[], miss: new Set<string>(), until: 0, live: new Set<AudioScheduledSourceNode>(),
+  fast: new Map<string, AudioBuffer>(), warmT: undefined as ReturnType<typeof setTimeout> | undefined,
   audio(): AudioContext {
     if(!this.ctx){ const AC = window.AudioContext ?? window.webkitAudioContext; if(!AC) throw new Error('Нет WebAudio'); this.ctx = new AC(); }
     return this.ctx;
@@ -42,7 +46,7 @@ const Clips = {                              // нейроголос: заран
   // Раньше один сбой на мобильном интернете навсегда переключал на системный голос.
   async load(name: string): Promise<void> {
     if(this.name === name && (this.ready || this.loading)) return;
-    if(this.name !== name) this.buf = {};
+    if(this.name !== name){ this.buf = {}; this.fast.clear(); }
     this.name = name; this.ready = false; this.loading = true; this.errs = []; this.miss.clear();
     const own = Object.values(VOICES).filter(v => v.clips === name);
     const opt = [...own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? [])]), ...LETTER_CLIPS];   // необязательные: нет файла — не ошибка
@@ -71,14 +75,31 @@ const Clips = {                              // нейроголос: заран
     };
     await Promise.all(Array.from({length: 6}, worker));
     if(this.name !== name) return;
-    this.loading = false; this.ready = CLIP_KEYS.every(k => buf[k]);
+    this.loading = false; this.ready = CLIP_KEYS.every(k => buf[k]); this.warm();
     if(!this.ready) setTimeout(() => { if(this.name === name && !this.ready) void this.load(name); }, 15000);
     ui();
   },
   progress(): number { return CLIP_KEYS.filter(k => this.buf[k]).length; },
+  // «Темп» у нейроголоса: время (числа) ускоряется без смены тона (stretch), фразы — как записаны. Считается один раз на темп
+  get(k: string): AudioBuffer | undefined {
+    const b = this.buf[k], r = voiceRate();
+    if(!b || Math.abs(r - 1) < 1e-3 || !isTimeKey(k)) return b;
+    const id = k + '@' + r, hit = this.fast.get(id); if(hit) return hit;
+    const chans = Array.from({length: b.numberOfChannels}, (_, ch) => stretch(b.getChannelData(ch), r, b.sampleRate));
+    const o = new AudioBuffer({length: chans[0]?.length ?? 1, numberOfChannels: b.numberOfChannels, sampleRate: b.sampleRate});
+    chans.forEach((d, ch) => o.copyToChannel(d, ch));
+    this.fast.set(id, o); return o;
+  },
+  warm(): void {                             // досчитываем ускоренные числа заранее, по 4 за раз — чтобы на трассе фраза не ждала
+    clearTimeout(this.warmT);
+    const todo = Object.keys(this.buf).filter(k => isTimeKey(k) && !this.fast.has(k + '@' + voiceRate()));
+    if(!todo.length || Math.abs(voiceRate() - 1) < 1e-3) return;
+    const step = (): void => { for(const k of todo.splice(0, 4)) this.get(k); if(todo.length) this.warmT = setTimeout(step, 30); };
+    this.warmT = setTimeout(step, 30);
+  },
   play(seq: Seq): void {
     const c = this.audio(); if(c.state !== 'running') void c.resume();
-    const gap = 0.1 / cfg.rate, stop = 0.45 / cfg.rate;
+    const r = voiceRate(), gap = 0.1 / r, stop = 0.45 / r;
     const fx = curVoice()?.fx ?? '', start = Math.max(c.currentTime + (fx === 'radio' ? .2 : .05), this.until);
     let t = start;
     this.out();
@@ -86,7 +107,7 @@ const Clips = {                              // нейроголос: заран
       if(typeof k === 'number'){ t += k; continue; }      // явная пауза в секундах
       if(k === ','){ t += gap; continue; }
       if(k === '.'){ t += stop; continue; }
-      const b = this.buf[k]; if(!b) continue;
+      const b = this.get(k); if(!b) continue;
       const s = this.track(c.createBufferSource()); s.buffer = b;   // скорость не трогаем — playbackRate меняет и высоту голоса
       s.connect(this.out()); s.start(t); t += b.duration;
     }
@@ -662,7 +683,8 @@ const SEGS = ['rep', 'rate', 'leaderWhen', 'keep', 'simEvery'] as const;
 const SWITCHES: readonly BoolKey[] = ['sayPos', 'sayGap', 'sayTaunt', 'sayPb', 'sayConn'];
 function mark(el: HTMLElement, v: string): void { for(const b of el.querySelectorAll<HTMLElement>('[data-v]')) b.setAttribute('aria-checked', String(b.dataset['v'] === v)); }
 function syncControls(): void {
-  for(const id of SEGS) mark($('#' + id), String(cfg[id]));
+  for(const id of SEGS) mark($('#' + id), String(id === 'rate' ? voiceRate() : cfg[id]));
+  for(const b of $('#rate').querySelectorAll<HTMLButtonElement>('[data-v]')) b.disabled = +(b.dataset['v'] ?? 1) > (curVoice()?.maxRate ?? MAX_RATE);   // GLaDOS — не быстрее 1.3
   mark($('#theme'), Theme.get());
   for(const id of SWITCHES) $('#' + id).setAttribute('aria-checked', String(cfg[id]));
   for(const id of ['voice', 'leaderMode'] as const) $<HTMLSelectElement>('#' + id).value = cfg[id];
@@ -672,6 +694,7 @@ function setCfg(id: 'voice' | 'leaderMode' | 'track' | typeof SEGS[number], v: s
   save();
   if(id === 'keep' && running) Keep.start();
   if(id === 'voice'){ loadVoice(); Greet.ask(curVoice()?.back); }
+  if(id === 'voice' || id === 'rate') Clips.warm();
   if(id === 'track' && running){ KC.close(); KC.comp = {}; KC.open(); }
   syncControls(); ui();
 }

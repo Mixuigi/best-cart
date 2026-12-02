@@ -54,6 +54,9 @@ export function kartKeys(s: string): string[] {
   return (s.toUpperCase().match(/\d+|\D/g) ?? []).flatMap(t => /\d/.test(t) ? (t.length <= 2 ? ['n' + +t] : [...t].map(d => 'n' + d)) : CHAR_KEY[t] ? [CHAR_KEY[t]] : []);
 }
 
+// Фрагменты времени (числа): только их нейроголос ускоряет по «Темпу», фразы звучат как записаны
+export const isTimeKey = (k: string): boolean => /^([nz]\d+|f[12])$/.test(k);
+
 export const CLIP_KEYS: readonly string[] = [...Array(100).keys()].map(i => 'n' + i).concat([...Array(10).keys()].map(i => 'z' + i), ['f1','f2'], Object.keys(PHR));
 
 export function keyText(k: string): string {

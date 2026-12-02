@@ -143,6 +143,22 @@ describe('Голос круга: страница', () => {
     expect($('#tauntRow').hidden).toBe(true);
   });
 
+  it('темп: ускоряются только числа, у GLaDOS не быстрее 1.3×', async () => {
+    await boot({voice: 'nn:svetlana', rate: 1.5}, {});
+    expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
+    played.length = 0;
+    $('#testV').click();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(played).toHaveLength(7);                       // одна, ноль четыре, тридцать два, лидер, одна, ноль три, сорок один
+    expect(heard()).toEqual(['leader']);                  // числа ускорены (другая длина звука), слово — как записано
+    await boot({voice: 'nn:glados', rate: 1.5}, {store: {'lapvoice.glados': '1'}});
+    expect(($('#rate [data-v="1.5"]') as HTMLButtonElement).disabled).toBe(true);
+    expect($('#rate [data-v="1.3"]').getAttribute('aria-checked')).toBe('true');
+    const v = sel('#voice'); v.value = 'nn:dmitry'; v.dispatchEvent(new Event('change'));
+    expect(($('#rate [data-v="1.5"]') as HTMLButtonElement).disabled).toBe(false);
+    expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
+  });
+
   it('настройки: переключатели, сегменты, «когда говорить лидера» скрыт при «не говорить»', async () => {
     await boot({rep: 2, sayGap: false, leaderMode: 'p1best'}, {});
     expect($('#rep [data-v="2"]').getAttribute('aria-checked')).toBe('true');
