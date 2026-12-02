@@ -75,7 +75,7 @@ class Files(unittest.TestCase):
         letter = ts_dict('LETTER')
         for k, t in mc.LETTERS.items():
             self.assertEqual(t.strip('!.').lower(), letter[k], k)
-        for folder in ('svetlana', 'glados2'):   # у Димки буквы ещё не записаны — у него буква молчит
+        for folder in ('svetlana', 'dmitry', 'glados2'):
             self.assertEqual(set(mc.LETTERS) - self.have(folder), set(), folder)
 
     def test_own_phrases(self) -> None:

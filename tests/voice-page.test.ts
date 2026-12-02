@@ -181,9 +181,9 @@ describe('Голос круга: страница', () => {
     expect(n.value).toBe('12D');                                  // карт из табло выбирается как есть, латиница просто не звучит
   });
 
-  it('буква в номере: Светик и GLaDOS говорят её своим голосом, Димка без фрагмента её пропускает', async () => {
-    for(const [voice, want] of [['nn:svetlana', ['watch', 'n7', 'b_d']], ['nn:glados', ['watch', 'n7', 'b_d']], ['nn:dmitry', ['watch', 'n7']]] as const){
-      await boot({num: '7д', voice, sayTaunt: false});
+  it('буква в номере: голос говорит её своим фрагментом, без фрагмента — пропускает', async () => {
+    for(const [num, voice, want] of [['7д', 'nn:svetlana', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
+      await boot({num, voice, sayTaunt: false});
       expect($('#bgHint').textContent).toBe('');           // голос готов, отсутствие буквы не ошибка
       played.length = 0;
       $('#go').click();
