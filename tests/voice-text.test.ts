@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {CLIP_KEYS, GL, HI, PHR, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, keyText, lapKeys, normKart, numKey, sameKart, pick, seqLines, seqText, words} from '../voice/src/text.js';
+import {CLIP_KEYS, GL, HI, PHR, esc, fmt, fmtClock, fmtGap, cleanKart, gapKeys, kartKeys, keyText, lapKeys, normKart, numKey, sameKart, pick, seqLines, seqText, words} from '../voice/src/text.js';
 
 describe('words', () => {
   it('числа до 19 и десятки', () => {
@@ -152,15 +152,21 @@ describe('номер карта с буквой', () => {
     expect(sameKart('12D', '12Д')).toBe(false);
     expect(sameKart('', '')).toBe(false);
   });
-  it('ключи: число целиком, буквы своими названиями, длинное число по цифрам', () => {
+  it('ввод: только цифры и русские буквы', () => {
+    expect(cleanKart(' 12а ')).toBe('12А');
+    expect(cleanKart('12b')).toBe('12');
+    expect(cleanKart('1-2ё')).toBe('12Ё');
+  });
+  it('ключи: число целиком, русские буквы названиями, латиница молчит, длинное число по цифрам', () => {
     expect(kartKeys('12А')).toEqual(['n12', 'b_a']);
-    expect(kartKeys('a7')).toEqual(['b_a', 'n7']);
+    expect(kartKeys('а7')).toEqual(['b_a', 'n7']);
     expect(kartKeys('07')).toEqual(['n7']);
-    expect(kartKeys('12B')).toEqual(['n12', 'b_b']);
     expect(kartKeys('12В')).toEqual(['n12', 'b_v']);
+    expect(kartKeys('12Ё')).toEqual(['n12', 'b_e']);
+    expect(kartKeys('12B')).toEqual(['n12']);
     expect(kartKeys('105')).toEqual(['n1', 'n0', 'n5']);
     expect(kartKeys('1-2')).toEqual(['n1', 'n2']);
     expect(keyText('b_b')).toBe('бэ');
-    expect(seqText(['watch', ...kartKeys('5h')])).toBe('Слежу за картом пять аш');
+    expect(seqText(['watch', ...kartKeys('5х')])).toBe('Слежу за картом пять ха');
   });
 });

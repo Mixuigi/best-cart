@@ -155,17 +155,19 @@ describe('Голос круга: страница', () => {
     expect($('#go').textContent).toBe('▶ СТАРТ');
   });
 
-  it('номер с буквой: вводится латиницей, совпадает с кириллицей тайминга, буква озвучивается', async () => {
+  it('номер с буквой: латиница не вводится, русская буква совпадает с латинским двойником тайминга и озвучивается', async () => {
     const tts: string[] = [];
     await boot({voice: 'nn:svetlana'}, {clips: false, tts});
     const n = $('#num') as HTMLInputElement;
-    n.value = ' 12a '; n.dispatchEvent(new Event('input'));
-    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').num).toBe('12A');
+    n.value = ' 12b '; n.dispatchEvent(new Event('input'));
+    expect(n.value).toBe('12');
+    n.value = '12а'; n.dispatchEvent(new Event('input'));
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').num).toBe('12А');
     $('#go').click();
     expect(tts.at(-1)).toBe('Слежу за картом двенадцать а');
     const w = sockets.at(-1); if(!w) throw new Error();
     w.onopen?.();
-    w.onmessage?.({data: JSON.stringify({command: 'clear', results: {'1': {1: 1, 3: '12', 4: 'Чужой', 10: 63000, 13: 3}, '2': {1: 2, 3: '12А', 4: 'Я', 10: 64500, 13: 3}}})});
+    w.onmessage?.({data: JSON.stringify({command: 'clear', results: {'1': {1: 1, 3: '12', 4: 'Чужой', 10: 63000, 13: 3}, '2': {1: 2, 3: '12A', 4: 'Я', 10: 64500, 13: 3}, '3': {1: 3, 3: '12D', 4: 'Латиница', 10: 65000, 13: 3}}})});
     expect(tts.at(-1)).toBe('Вижу карт двенадцать а');
     w.onmessage?.({data: JSON.stringify({results: {'1': {10: 62000, 13: 4}}})});
     await vi.advanceTimersByTimeAsync(700);
@@ -173,8 +175,10 @@ describe('Голос круга: страница', () => {
     w.onmessage?.({data: JSON.stringify({results: {'2': {10: 63900, 13: 4}}})});
     await vi.advanceTimersByTimeAsync(700);
     expect(tts).toContain('одна, ноль три, девяносто');
-    expect($('#kNum').textContent).toBe('12A');
-    expect(document.querySelector<HTMLElement>('#chips .sel')?.dataset['n']).toBe('12А');
+    expect($('#kNum').textContent).toBe('12А');
+    expect(document.querySelector<HTMLElement>('#chips .sel')?.dataset['n']).toBe('12A');
+    document.querySelector<HTMLElement>('#chips [data-n="12D"]')?.click();
+    expect(n.value).toBe('12D');                                  // карт из табло выбирается как есть, латиница просто не звучит
   });
 
   it('пока фрагменты не скачались — системный голос тем же текстом', async () => {

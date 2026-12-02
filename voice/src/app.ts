@@ -1,6 +1,6 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono.
    Протокол тот же, что в пит-радаре: WebSocket, JSON-снимок + диффы. */
-import {CLIP_KEYS, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
+import {CLIP_KEYS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
 import {loadCfg, normCfg, saveCfg, type BoolKey, type Cfg} from './cfg.js';
@@ -22,8 +22,6 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string): T => {
 const $in = (s: string): HTMLInputElement => $<HTMLInputElement>(s);
 const numOrNull = (v: Val): number | null => v == null || v === '' ? null : Number(v);
 const isMe = (c: Comp): boolean => sameKart(str(c[F.NUM]), cfg.num);
-// Номер для озвучки — как пишет тайминг (латинская B — «бэ», кириллическая В — «вэ»), иначе как ввёл пользователь
-const myNum = (): string => { const c = Object.values(KC.comp).find(isMe); return c ? str(c[F.NUM]) : cfg.num; };
 
 const cfg: Cfg = loadCfg(Object.keys(VOICES));
 const save = (): void => saveCfg(cfg);
@@ -342,7 +340,7 @@ const KC = {
     // карт появляется в тайминге только после первого пересечения линии — сообщаем об этом голосом один раз за заезд
     const seenKey = str(this.guid || this.run) + '|' + cfg.num;
     if(running && cfg.num && this.seenFor !== seenKey && Object.values(this.comp).some(isMe)){
-      this.seenFor = seenKey; Voice.say(['seen', ...kartKeys(myNum()), '.']);
+      this.seenFor = seenKey; Voice.say(['seen', ...kartKeys(cfg.num), '.']);
     }
     ui();
   },
@@ -451,7 +449,7 @@ function start(): void {
   // GLaDOS с «Приколдесами»: после «Слежу за картом N» — пауза ~1 с (0.45 «.» + 0.6) и случайная фраза из start
   const v = curVoice();
   const sp = cfg.num && v?.start && !tauntOff() ? startLast = pick(v.start.filter(k => Clips.buf[k]), startLast) ?? null : null;
-  Voice.say(!cfg.num ? ['setnum', '.'] : ['watch', ...kartKeys(myNum()), '.', ...(sp ? [0.6, sp, '.'] : [])]);
+  Voice.say(!cfg.num ? ['setnum', '.'] : ['watch', ...kartKeys(cfg.num), '.', ...(sp ? [0.6, sp, '.'] : [])]);
   KC.open(); void lockScreenOn(); ui();
 }
 function stop(soft?: boolean): void {   // soft — не обрывать то, что сейчас говорится (конец симуляции)
@@ -570,8 +568,8 @@ function bind(): void {
   const checks: readonly BoolKey[] = ['sayPos','sayGap','sayTaunt','sayPb','sayConn'];
   for(const id of checks){ const el = $in('#' + id); el.checked = cfg[id]; el.onchange = () => { cfg[id] = el.checked; save(); }; }
   const numEl = $in('#num'); numEl.value = cfg.num;
-  numEl.oninput = () => { cfg.num = numEl.value.trim().toUpperCase(); save(); last = null; ui(); };
-  $('#chips').onclick = e => { const b = closestData(e, 'data-n'); if(!b) return; cfg.num = b.dataset['n'] ?? ''; numEl.value = cfg.num; save(); last = null; ui(); };
+  numEl.oninput = () => { cfg.num = cleanKart(numEl.value); if(numEl.value !== cfg.num) numEl.value = cfg.num; save(); last = null; ui(); };
+  $('#chips').onclick = e => { const b = closestData(e, 'data-n'); if(!b) return; cfg.num = normKart(b.dataset['n'] ?? ''); numEl.value = cfg.num; save(); last = null; ui(); };
   $('#go').onclick = () => running ? stop() : start();
   $('#again').onclick = repeatLast;
   Pocket.bind();
