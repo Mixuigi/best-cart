@@ -31,6 +31,10 @@ export const LETTER: Readonly<Record<string, string>> = {b_a:'а', b_b:'бэ', b
 const CHAR_KEY: Readonly<Record<string, string>> = {А:'b_a', Б:'b_b', В:'b_v', Г:'b_g', Д:'b_d', Е:'b_e', Ё:'b_e', Ж:'b_zh', З:'b_z', И:'b_i', Й:'b_j', К:'b_k', Л:'b_l',
   М:'b_m', Н:'b_n', О:'b_o', П:'b_p', Р:'b_r', С:'b_s', Т:'b_t', У:'b_u', Ф:'b_f', Х:'b_h', Ц:'b_c', Ч:'b_ch', Ш:'b_sh', Щ:'b_sch', Ы:'b_y', Э:'b_ee', Ю:'b_yu', Я:'b_ya'};
 
+// Буквы, записанные нейроголосами (номера на Маяке: 7Д, 12П, 6Т). Остальные из LETTER говорит только системный голос.
+// Фрагменты необязательные: у голоса без них буква пропускается, голос всё равно «готов».
+export const LETTER_CLIPS: readonly string[] = ['b_d', 'b_p', 'b_t'];
+
 // Номер карта для сравнения: без пробелов, заглавными, латиница-двойник → кириллица (12A и 12А — один карт)
 const TWIN: Readonly<Record<string, string>> = {A:'А', B:'В', C:'С', E:'Е', H:'Н', K:'К', M:'М', O:'О', P:'Р', T:'Т', X:'Х', Y:'У'};
 export const normKart = (s: string): string => s.replace(/\s+/g, '').toUpperCase().replace(/[ABCEHKMOPTXY]/g, ch => TWIN[ch] ?? ch).replace(/Ё/g, 'Е');

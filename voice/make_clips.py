@@ -30,6 +30,9 @@ CLIPS.update({
     'lost': 'Нет связи с таймингом.', 'back': 'Связь с таймингом есть.',
     'watch': 'Слежу за картом', 'seen': 'Вижу карт', 'gap': 'Отставание', 'lap1': 'круг', 'lap2': 'круга', 'lap5': 'кругов', 'report1': 'Я запишу в свой отчёт твои результаты.', 'report2': 'Их никто не увидит.', 'nolaps': 'Кругов пока нет.', 'setnum': 'Укажи номер карта.',
 })
+# Буквы в номере карта (LETTER_CLIPS в src/text.ts): необязательные, у голоса без них буква молчит.
+# Знаки — у одобренных на слух вариантов Светланы: «Дэ!», «пэ», «Тэ.»
+LETTERS: dict[str, str] = {'b_d': 'Дэ!', 'b_p': 'пэ', 'b_t': 'Тэ.'}
 GREET: dict[str, dict[str, str]] = {   # приветствие при выборе голоса — только в папке своего голоса (hi в voices.ts); GLaDOS — в make_glados2_clips.py
     'svetlana': {'hi_svetlana': 'Привет! [0.36] Я Света, и сегодня я твой мэнеджер.'},   # сама edge-tts держит после «!» ~1.1 с
     # «мэнеджер» Дмитрий читает как английское слово, без «р» на конце — поэтому «мэнэджер»
@@ -81,7 +84,7 @@ async def main() -> None:
     jobs: list[Coroutine[Any, Any, None]] = []
     for name, voice in VOICES.items():
         out = os.path.join(here, 'snd', name); os.makedirs(out, exist_ok=True)
-        jobs += [one(sem, voice, k, t, out) for k, t in {**CLIPS, **GREET.get(name, {})}.items()]
+        jobs += [one(sem, voice, k, t, out) for k, t in {**CLIPS, **LETTERS, **GREET.get(name, {})}.items()]
     await asyncio.gather(*jobs)
     print('ok', len(jobs))
 

@@ -67,6 +67,17 @@ class Files(unittest.TestCase):
         for folder in ('svetlana', 'dmitry', 'glados2'):
             self.assertEqual(set(mc.CLIPS) - self.have(folder), set(), folder)
 
+    def test_letters(self) -> None:
+        with open(os.path.join(HERE, 'src', 'text.ts'), encoding='utf-8') as f:
+            m = re.search(r'LETTER_CLIPS\b[^=]*=\s*\[(.*?)\]', f.read(), re.S)
+        assert m
+        self.assertEqual(set(re.findall(r"'(\w+)'", m.group(1))), set(mc.LETTERS))
+        letter = ts_dict('LETTER')
+        for k, t in mc.LETTERS.items():
+            self.assertEqual(t.strip('!.').lower(), letter[k], k)
+        for folder in ('svetlana', 'glados2'):   # у Димки буквы ещё не записаны — у него буква молчит
+            self.assertEqual(set(mc.LETTERS) - self.have(folder), set(), folder)
+
     def test_own_phrases(self) -> None:
         for name, greet in mc.GREET.items():
             self.assertEqual(set(greet) - self.have(name), set(), name)

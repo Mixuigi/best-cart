@@ -1,6 +1,6 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono.
    Протокол тот же, что в пит-радаре: WebSocket, JSON-снимок + диффы. */
-import {CLIP_KEYS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
+import {CLIP_KEYS, LETTER_CLIPS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
 import {loadCfg, normCfg, saveCfg, type BoolKey, type Cfg} from './cfg.js';
@@ -50,12 +50,13 @@ const Clips = {                              // нейроголос: заран
     if(this.name !== name) this.buf = {};
     this.name = name; this.ready = false; this.loading = true; this.errs = [];
     const hi = Object.values(VOICES).filter(v => v.clips === name).flatMap(v => [...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
-    const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS])].filter(k => !buf[k]);
+    const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS, ...LETTER_CLIPS])].filter(k => !buf[k]);
     let next = 0;
     const worker = async (): Promise<void> => {
       while(next < todo.length && this.name === name){
         const k = todo[next++];
         if(k == null) break;
+        const opt = LETTER_CLIPS.includes(k);   // букву без фрагмента пропускаем молча
         for(let a = 0; a < 3 && !buf[k]; a++){
           try{
             const r = await fetch(`snd/${name}/${k}.mp3`);
@@ -63,6 +64,7 @@ const Clips = {                              // нейроголос: заран
             buf[k] = trimSilence(await ctx.decodeAudioData(await r.arrayBuffer()));
             Greet.check();
           }catch(e){
+            if(opt) break;
             if(a === 2) this.errs.push(k + ': ' + (e instanceof Error ? e.message : String(e)));
             else await new Promise(res => setTimeout(res, 600 * (a + 1)));
           }

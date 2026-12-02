@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import numpy.typing as npt
 
-from make_clips import CLIPS as BASE, PAUSE
+from make_clips import CLIPS as BASE, LETTERS, PAUSE
 
 if TYPE_CHECKING:
     from RUTTS import TTS
@@ -42,7 +42,7 @@ RIDE = {   # фразы GLaDOS на трассе и при старте — то
     'gl_turn': 'Постарайся, чтобы первый поворот не стал последним.',
     'gl_trial': 'Начинается испытание на скорость, реакцию и умение проходить повороты. Два пункта из трёх у тебя есть. Не скажу, каких.',
 }
-CLIPS: dict[str, str] = {**BASE, **HI, **RIDE}
+CLIPS: dict[str, str] = {**BASE, **{k: t.strip('!.').lower() for k, t in LETTERS.items()}, **HI, **RIDE}
 WORDS = {              # слово → как читать во всех фрагментах (омографы, где словарь выбирает не тот вариант)
     'шесть': 'ш+есть', 'две': 'дв+е',
     'пятьдесят': 'пятьдес+ят', 'шестьдесят': 'шестьдес+ят', 'семьдесят': 'с+емьдесят', 'восемьдесят': 'в+осемьдесят',
