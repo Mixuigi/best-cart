@@ -137,7 +137,8 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
 .simlog div{padding:4px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .simlog .hit{color:var(--ok)} .simlog .sys{color:var(--dim)}
 .gap8{display:flex;flex-direction:column;gap:10px;padding:10px 0}
-.ver{color:var(--dim);font:13px 'Roboto Mono',monospace}
+.ver{align-self:center;min-height:48px;background:none;border:0;color:var(--dim);font:13px 'Roboto Mono',monospace;user-select:none;-webkit-user-select:none}
+.ver:active{transform:none}
 
 /* ---------- Секрет: удержание «Проверить голос» ---------- */
 .holdable{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -270,7 +271,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set col"><span class="lbl" id="keepLbl">Фоновый звук<small>держит страницу живой при выключенном экране</small></span>
         <div class="seg" id="keep" role="radiogroup" aria-labelledby="keepLbl"><button role="radio" data-v="2">тихий шум</button><button role="radio" data-v="1">почти тишина</button><button role="radio" data-v="0">выкл</button></div></div>
       <p class="hint" id="bgApp" hidden>Приложение работает в фоне, экран можно выключать.</p>
-      <p class="hint" id="bgWeb">Перед заездом: СТАРТ, заблокировать экран, телефон в карман. Кнопка паузы на наушниках повторяет последний круг. В настройках Android для Chrome: Батарея → «Без ограничений». Проверить в кармане — симулятор в разделе «Для разработчика», круг каждые 20 с.</p>
+      <p class="hint" id="bgWeb">Перед заездом: СТАРТ, заблокировать экран, телефон в карман. Кнопка паузы на наушниках повторяет последний круг. В настройках Android для Chrome: Батарея → «Без ограничений».</p>
     </div>
 
     <div class="card">
@@ -279,7 +280,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
         <div class="seg" id="theme" role="radiogroup" aria-labelledby="themeLbl"><button role="radio" data-v="auto">Авто</button><button role="radio" data-v="light">Светлая</button><button role="radio" data-v="dark">Тёмная</button></div></div>
     </div>
 
-    <details class="card dev" id="dev">
+    <details class="card dev" id="dev" hidden>
       <summary>Для разработчика</summary>
       <h2>Симулятор заезда</h2>
       <p class="hint">Фейковый заезд идёт через тот же разбор тайминга, что и настоящий: видно, что и на каком круге прозвучит. Твой карт — номер из «Карт и трасса».</p>
@@ -293,9 +294,9 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set col"><span class="lbl" id="uiLbl">Интерфейс<small>классический заморожен и не развивается; вернуться — ссылка «Новый интерфейс» вверху его страницы</small></span>
         <div class="seg" id="ui" role="radiogroup" aria-labelledby="uiLbl"><button role="radio" data-v="new" aria-checked="true">новый</button><button role="radio" data-v="classic" aria-checked="false">классический</button></div></div>
       <h2>Секрет</h2>
-      <div class="gap8"><button id="unlockReset">Сбросить секрет GLaDOS</button></div>
-      <p class="ver" id="ver"></p>
+      <div class="gap8"><button id="unlockReset">Сбросить секрет GLaDOS</button><button id="devHide">Скрыть «Для разработчика»</button></div>
     </details>
+    <button class="ver" id="ver"></button>
   </section>
 </div>
 

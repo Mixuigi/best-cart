@@ -156,10 +156,22 @@ describe('Голос круга: страница', () => {
     expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}')).toMatchObject({rep: 3, sayGap: true, leaderMode: 'off', keep: 1});
     expect($('#rep [data-v="3"]').getAttribute('aria-checked')).toBe('true');
     expect($('#ver').textContent).toMatch(/^Сборка /);
+    expect($('#dev').hidden).toBe(true);                // «Для разработчика» скрыт
+    for(let i = 0; i < 3; i++) $('#ver').click();
+    await vi.advanceTimersByTimeAsync(1500);              // пауза — счёт заново
+    for(let i = 0; i < 6; i++){ $('#ver').click(); await vi.advanceTimersByTimeAsync(200); }
+    expect($('#ver').textContent).toBe('Ещё 1 нажатие');
+    expect($('#dev').hidden).toBe(true);
+    $('#ver').click();
+    expect($('#dev').hidden).toBe(false);
+    expect(localStorage.getItem('lapvoice.dev')).toBe('1');
     $('#ui [data-v=new]').click();
     expect(localStorage.getItem('lapvoice.ui')).toBeNull();
     vi.spyOn(console, 'error').mockImplementation(() => {});   // jsdom не умеет переходить на другую страницу
     $('#ui [data-v=classic]').click();
     expect(localStorage.getItem('lapvoice.ui')).toBe('classic');
+    $('#devHide').click();
+    expect($('#dev').hidden).toBe(true);
+    expect(localStorage.getItem('lapvoice.dev')).toBeNull();
   });
 });

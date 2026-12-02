@@ -528,6 +528,29 @@ const Secret = {
   }
 };
 
+/* ---------- «Для разработчика»: скрыт, открывается 7 быстрыми нажатиями на строку версии (как в Android) ---------- */
+const DEV_KEY = 'lapvoice.dev';
+const Dev = {
+  n: 0, at: 0,
+  on(): boolean { try{ return localStorage.getItem(DEV_KEY) === '1'; }catch{ return false; } },
+  set(on: boolean): void {
+    try{ if(on) localStorage.setItem(DEV_KEY, '1'); else localStorage.removeItem(DEV_KEY); }catch{ /* приватный режим */ }
+    const d = $<HTMLDetailsElement>('#dev'); d.hidden = !on; d.open = on;
+    this.n = 0; this.label();
+  },
+  tap(): void {
+    if(this.on()) return;
+    const now = Date.now();
+    this.n = now - this.at < 1000 ? this.n + 1 : 1; this.at = now;
+    if(this.n >= 7){ this.set(true); $('#ver').textContent = 'Режим разработчика включён'; return; }
+    this.label();
+  },
+  label(): void {
+    const left = 7 - this.n;
+    $('#ver').textContent = !this.on() && this.n >= 4 ? `Ещё ${left} ${left === 1 ? 'нажатие' : 'нажатия'}` : 'Сборка ' + (new URL(import.meta.url).searchParams.get('v') ?? 'локальная');
+  }
+};
+
 /* ---------- Тема: Авто (по системе) / Светлая / Тёмная; до отрисовки её ставит inline-скрипт в <head> ---------- */
 type ThemeName = 'auto' | 'light' | 'dark';
 const THEME_KEY = 'lapvoice.theme';
@@ -678,7 +701,9 @@ function bind(): void {
   Secret.hold($('#testV'), () => Sample.say([...lapKeys(64326), '.', 'leader', ',', ...lapKeys(63412), '.']));
   $('#unlockReset').onclick = () => Secret.reset();
   $('#ui').onclick = e => { if(closestData(e, 'data-v')?.dataset['v'] !== 'classic') return; try{ localStorage.setItem('lapvoice.ui', 'classic'); }catch{ /* приватный режим */ } location.href = 'classic.html'; };
-  $('#ver').textContent = 'Сборка ' + (new URL(import.meta.url).searchParams.get('v') ?? 'локальная');
+  $('#ver').onclick = () => Dev.tap();
+  $('#devHide').onclick = () => Dev.set(false);
+  $('#dev').hidden = !Dev.on(); Dev.label();
   $('#test').onclick = () => Sim.toggle();
   const plan = $in('#simPlan'); plan.value = cfg.simPlan; plan.oninput = () => { cfg.simPlan = plan.value; save(); };
   const q = $in('#trackQ'), list = $('#tlist');
