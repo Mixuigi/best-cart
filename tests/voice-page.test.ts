@@ -143,7 +143,7 @@ describe('Голос круга: страница', () => {
     expect($('#tauntRow').hidden).toBe(true);
   });
 
-  it('темп: ускоряются только числа, у GLaDOS не быстрее 1.3×', async () => {
+  it('темп: ускоряются только числа, у GLaDOS не быстрее 1.15×', async () => {
     await boot({voice: 'nn:svetlana', rate: 1.5}, {});
     expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
     played.length = 0;
@@ -153,7 +153,8 @@ describe('Голос круга: страница', () => {
     expect(heard()).toEqual(['leader']);                  // числа ускорены (другая длина звука), слово — как записано
     await boot({voice: 'nn:glados', rate: 1.5}, {store: {'lapvoice.glados': '1'}});
     expect(($('#rate [data-v="1.5"]') as HTMLButtonElement).disabled).toBe(true);
-    expect($('#rate [data-v="1.3"]').getAttribute('aria-checked')).toBe('true');
+    expect(($('#rate [data-v="1.3"]') as HTMLButtonElement).disabled).toBe(true);
+    expect($('#rate [data-v="1.15"]').getAttribute('aria-checked')).toBe('true');
     const v = sel('#voice'); v.value = 'nn:dmitry'; v.dispatchEvent(new Event('change'));
     expect(($('#rate [data-v="1.5"]') as HTMLButtonElement).disabled).toBe(false);
     expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
