@@ -11,7 +11,10 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.graphics.Color;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
@@ -117,6 +120,26 @@ public class MainActivity extends Activity {
         else moveTaskToBack(true);
     }
 
+    /** Цвет и иконки системных панелей под тему страницы: тёмная — светлые иконки, светлая — тёмные. */
+    void bars(boolean dark) {
+        Window w = getWindow();
+        w.setStatusBarColor(Color.parseColor(dark ? "#0d1113" : "#eef2f3"));
+        w.setNavigationBarColor(Color.parseColor(dark ? "#161c1f" : "#ffffff"));   // под нижней навигацией страницы
+        if (Build.VERSION.SDK_INT >= 30) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) c.setSystemBarsAppearance(dark ? 0 : light, light);
+        } else barsLegacy(w, dark);
+    }
+
+    // До API 30 светлые иконки панелей задаются только флагами View, устаревшими с API 30
+    @SuppressWarnings("deprecation")
+    static void barsLegacy(Window w, boolean dark) {
+        View d = w.getDecorView();
+        int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        d.setSystemUiVisibility(dark ? d.getSystemUiVisibility() & ~f : d.getSystemUiVisibility() | f);
+    }
+
     @Override
     protected void onDestroy() {
         if (live == this) live = null;
@@ -142,6 +165,11 @@ public class MainActivity extends Activity {
         public void maxVolume() {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
             am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), AudioManager.FLAG_SHOW_UI);
+        }
+
+        @JavascriptInterface
+        public void setBars(boolean dark) {
+            runOnUiThread(() -> bars(dark));
         }
 
         @JavascriptInterface
