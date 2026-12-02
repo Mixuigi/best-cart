@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+// Новый интерфейс (next.html + next.ts): вкладки, тема, секретная GLaDOS, симулятор из раздела для разработчика.
+import {describe, expect, it, vi} from 'vitest';
+import {$, boot, heard, hooks, log, played, sockets} from './page-env.js';
+
+hooks();
+
+const voices = (): string[] => [...document.querySelectorAll<HTMLOptionElement>('#voice option')].map(o => o.value);
+const sel = (s: string): HTMLSelectElement => $(s) as HTMLSelectElement;
+const press = (ev: string): void => { $('#testV').dispatchEvent(new Event(ev)); };
+const tab = (): string => ['#tabRun', '#tabBoard', '#tabSet'].filter(s => !$(s).hidden).join();
+
+describe('Голос круга: новый интерфейс', () => {
+  it('вкладки переключаются без остановки заезда и сокета, «назад» возвращает на Заезд', async () => {
+    await boot({num: '7', voice: 'nn:svetlana'}, {page: 'next'});
+    expect(tab()).toBe('#tabRun');
+    $('#go').click();
+    expect($('#goTxt').textContent).toBe('СТОП');
+    expect(sockets).toHaveLength(1);
+    $('#navBoard').click();
+    expect(tab()).toBe('#tabBoard');
+    expect($('#navBoard').getAttribute('aria-selected')).toBe('true');
+    expect($('#boardBody').textContent).toContain('Ждём данные');
+    $('#navSet').click();
+    expect(tab()).toBe('#tabSet');
+    history.back();                                     // Android: WebView goBack
+    await vi.waitFor(() => expect(tab()).toBe('#tabRun'));
+    expect(history.state).toBeNull();
+    expect($('#goTxt').textContent).toBe('СТОП');
+    expect(sockets).toHaveLength(1);                     // соединение то же, не переподключались
+    $('#kartLink').click();
+    expect(tab()).toBe('#tabSet');
+    $('#navRun').click();
+    await vi.waitFor(() => expect(tab()).toBe('#tabRun'));
+  });
+
+  it('симулятор из раздела для разработчика: вкладки не мешают, табло заполнено', async () => {
+    await boot({num: '7', voice: 'nn:svetlana', simPlan: '3*4'}, {page: 'next'});
+    $('#test').click();
+    expect($('#testTxt').textContent).toBe('Остановить симуляцию');
+    $('#navBoard').click();
+    await vi.advanceTimersByTimeAsync(2500);
+    expect($('#boardBody tr.me').textContent).toContain('Ты');
+    $('#navSet').click();
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(log().filter(x => x.startsWith('круг '))).toHaveLength(4);
+    expect(log().at(-1)).toBe('Сценарий закончился.');
+  });
+
+  it('тема: выбор сохраняется отдельным ключом, ставит data-theme, theme-color и панели APK', async () => {
+    const app: string[] = [], bars: boolean[] = [];
+    await boot({}, {page: 'next', app, bridge: {setBars: (d: boolean) => { bars.push(d); }}});
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+    expect($('#theme [data-v=auto]').getAttribute('aria-checked')).toBe('true');
+    $('#theme [data-v=light]').click();
+    expect(localStorage.getItem('lapvoice.theme')).toBe('light');
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    expect(document.querySelector('meta[name=theme-color]')?.getAttribute('content')).toBe('#eef2f3');
+    expect(bars.at(-1)).toBe(false);
+    $('#theme [data-v=dark]').click();
+    expect(bars.at(-1)).toBe(true);
+    $('#theme [data-v=auto]').click();
+    expect(localStorage.getItem('lapvoice.theme')).toBeNull();
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+    expect($('#bgApp').hidden).toBe(false);              // в APK — одна строка вместо советов про Chrome
+    expect($('#bgWeb').hidden).toBe(true);
+    await boot({}, {page: 'next', store: {'lapvoice.theme': 'light'}});
+    expect(document.documentElement.dataset['theme']).toBe('light');
+  });
+
+  it('GLaDOS скрыта; удержание 5 с открывает её и звучит одна фраза её голосом', async () => {
+    await boot({voice: 'nn:svetlana'}, {page: 'next'});
+    expect(voices()).toEqual(['nn:svetlana', 'nn:dmitry', 'nn:radio']);
+    played.length = 0;
+    press('pointerdown');
+    await vi.advanceTimersByTimeAsync(2100);
+    expect($('#testV').className).toContain('g1');      // начинает «глючить»
+    await vi.advanceTimersByTimeAsync(1500);
+    expect($('#testV').className).toContain('g2');
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(voices()).toContain('nn:glados');
+    expect(sel('#voice').value).toBe('nn:glados');
+    expect(localStorage.getItem('lapvoice.glados')).toBe('1');
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:glados');
+    expect(document.getElementById('glitch')).not.toBeNull();
+    press('pointerup'); $('#testV').click();              // пробная фраза после открытия не звучит
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(document.getElementById('glitch')).toBeNull();
+    expect($('#testV').className).not.toMatch(/g[12]/);
+    const h = heard();
+    expect(h).toHaveLength(1);                            // gl_unlock ещё нет — одно приветствие, без пробной фразы
+    expect(h[0]).toMatch(/^hi_glados[1-4]$/);
+    played.length = 0;
+    press('pointerdown'); await vi.advanceTimersByTimeAsync(6000); press('pointerup'); $('#testV').click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(heard()).toEqual(['f1', 'z4', 'n32', 'leader', 'f1', 'z3', 'n41']);   // уже открыта — удержание как тап
+  });
+
+  it('удержание короче 5 с — молча сброс и обычная пробная фраза', async () => {
+    await boot({voice: 'nn:svetlana'}, {page: 'next'});
+    played.length = 0;
+    press('pointerdown');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect($('#testV').className).toContain('g1');
+    press('pointerleave');                               // палец ушёл с кнопки
+    expect($('#testV').className).not.toMatch(/g[12]/);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(voices()).not.toContain('nn:glados');
+    press('pointerdown'); await vi.advanceTimersByTimeAsync(4000); press('pointerup'); $('#testV').click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(voices()).not.toContain('nn:glados');
+    expect(heard()).toEqual(['f1', 'z4', 'n32', 'leader', 'f1', 'z3', 'n41']);
+    const menu = new Event('contextmenu', {cancelable: true});
+    $('#testV').dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+  });
+
+  it('уже выбранная GLaDOS считается открытой; сброс секрета возвращает Светика', async () => {
+    await boot({voice: 'nn:glados'}, {page: 'next'});
+    expect(localStorage.getItem('lapvoice.glados')).toBe('1');
+    expect(sel('#voice').value).toBe('nn:glados');
+    expect($('#tauntRow').hidden).toBe(false);
+    $('#unlockReset').click();
+    expect(voices()).not.toContain('nn:glados');
+    expect(sel('#voice').value).toBe('nn:svetlana');
+    expect(localStorage.getItem('lapvoice.glados')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:svetlana');
+    expect($('#tauntRow').hidden).toBe(true);
+  });
+
+  it('настройки: переключатели, сегменты, «когда говорить лидера» скрыт при «не говорить»', async () => {
+    await boot({rep: 2, sayGap: false, leaderMode: 'p1best'}, {page: 'next'});
+    expect($('#rep [data-v="2"]').getAttribute('aria-checked')).toBe('true');
+    $('#rep [data-v="3"]').click();
+    $('#sayGap').click();
+    expect($('#sayGap').getAttribute('aria-checked')).toBe('true');
+    expect($('#leaderWhenRow').hidden).toBe(false);
+    const lm = sel('#leaderMode'); lm.value = 'off'; lm.dispatchEvent(new Event('change'));
+    expect($('#leaderWhenRow').hidden).toBe(true);
+    $('#keep [data-v="1"]').click();
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}')).toMatchObject({rep: 3, sayGap: true, leaderMode: 'off', keep: 1});
+    expect($('#rep [data-v="3"]').getAttribute('aria-checked')).toBe('true');
+    expect($('#ver').textContent).toMatch(/^Сборка /);
+  });
+});

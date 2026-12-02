@@ -9,14 +9,16 @@ const stamp = (s) => s.replace(/((?:from|import)\s*\(?\s*['"]\.{1,2}\/[^'"]+?\.j
 
 rmSync('dist', {recursive: true, force: true});
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json'], {stdio: 'inherit'});
-for (const f of ['index.html', 'voice/index.html', 'voice/snd']) cpSync(f, 'dist/' + f, {recursive: true});
+for (const f of ['index.html', 'voice/index.html', 'voice/next.html', 'voice/snd']) cpSync(f, 'dist/' + f, {recursive: true});
 
 for (const f of readdirSync('dist/voice/src')) {
   const p = 'dist/voice/src/' + f;
   writeFileSync(p, stamp(readFileSync(p, 'utf8')));
 }
-const page = 'dist/voice/index.html', html = readFileSync(page, 'utf8');
-const out = html.replace('src="src/app.js"', `src="src/app.js?v=${v}"`);
-if (out === html) throw new Error('В voice/index.html нет <script src="src/app.js">');
-writeFileSync(page, out);
+for (const [page, js] of [['index.html', 'app.js'], ['next.html', 'next.js']]) {
+  const p = 'dist/voice/' + page, html = readFileSync(p, 'utf8');
+  const out = html.replace(`src="src/${js}"`, `src="src/${js}?v=${v}"`);
+  if (out === html) throw new Error(`В voice/${page} нет <script src="src/${js}">`);
+  writeFileSync(p, out);
+}
 console.log('dist/ готов, версия', v);
