@@ -8,11 +8,6 @@ import {F, KC_WS, isMsg, judgeLeader, num, runClock, str, type Comp, type Msg, t
 import {parsePlan, type PlanStep} from './plan.js';
 import {VOICES, type VoiceDef} from './voices.js';
 
-interface GolosBridge { speak(text: string): void; stopSpeak(): void; setStatus(text: string): void; maxVolume?(): void }
-declare global {
-  interface Window { webkitAudioContext?: typeof AudioContext; GolosApp?: GolosBridge; repeatLast?: () => void }
-  interface Navigator { audioSession?: {type: string} }
-}
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string): T => {
   const e = document.querySelector<T>(s);
