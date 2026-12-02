@@ -158,7 +158,7 @@ describe('Голос круга: страница', () => {
     const v = sel('#voice'); v.value = 'nn:dmitry'; v.dispatchEvent(new Event('change'));
     expect(($('#rate [data-v="1.5"]') as HTMLButtonElement).disabled).toBe(false);
     expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
-  });
+  }, 120000);   // фоновый расчёт ускоренных чисел; под Stryker в разы медленнее
 
   it('вид: вкладки или одна страница; подсказка о кнопке — только при первом запуске', async () => {
     await boot({num: '7', simPlan: '3*30'}, {});

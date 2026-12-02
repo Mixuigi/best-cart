@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
-    testTimeout: 15000,   // страница целиком: загрузка голоса, симулятор
+    testTimeout: 60000,   // страница целиком: загрузка голоса, симулятор; под Stryker в разы медленнее
   },
 });
