@@ -160,6 +160,40 @@ describe('Голос круга: страница', () => {
     expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
   });
 
+  it('вид: вкладки или одна страница; подсказка о кнопке — только при первом запуске', async () => {
+    await boot({num: '7', simPlan: '3*30'}, {});
+    expect($('#layoutTip').hidden).toBe(false);
+    $('#layoutTipOk').click();
+    expect($('#layoutTip').hidden).toBe(true);
+    expect(localStorage.getItem('lapvoice.tipLayout')).toBe('1');
+    expect(tab()).toBe('#tabRun');
+    $('#test').click();
+    await vi.advanceTimersByTimeAsync(2500);
+    $('#layoutBtn').click();
+    expect(localStorage.getItem('lapvoice.layout')).toBe('one');
+    expect(document.documentElement.classList.contains('one')).toBe(true);
+    expect(tab()).toBe('#tabRun,#tabBoard,#tabSet');       // всё подряд на одной странице
+    expect($('#layoutBtn').getAttribute('aria-pressed')).toBe('true');
+    expect($('#boardBody tr.me').textContent).toContain('Ты');
+    $('#navSet').click();                                 // кнопки вкладок здесь только прокручивают
+    expect(tab()).toBe('#tabRun,#tabBoard,#tabSet');
+    expect($('#testTxt').textContent).toBe('Остановить симуляцию');
+    await boot({}, {store: {'lapvoice.layout': 'one', 'lapvoice.tipLayout': '1'}});
+    expect(tab()).toBe('#tabRun,#tabBoard,#tabSet');
+    expect($('#layoutTip').hidden).toBe(true);
+    $('#layoutBtn').click();
+    expect(localStorage.getItem('lapvoice.layout')).toBeNull();
+    expect(tab()).toBe('#tabRun');
+    expect(document.documentElement.classList.contains('one')).toBe(false);
+  });
+
+  it('подсказка закрывается и нажатием на саму кнопку вида', async () => {
+    await boot({}, {});
+    $('#layoutBtn').click();
+    expect($('#layoutTip').hidden).toBe(true);
+    expect(localStorage.getItem('lapvoice.tipLayout')).toBe('1');
+  });
+
   it('настройки: переключатели, сегменты, «когда говорить лидера» скрыт при «не говорить»', async () => {
     await boot({rep: 2, sayGap: false, leaderMode: 'p1best'}, {});
     expect($('#rep [data-v="2"]').getAttribute('aria-checked')).toBe('true');
@@ -182,11 +216,6 @@ describe('Голос круга: страница', () => {
     $('#ver').click();
     expect($('#dev').hidden).toBe(false);
     expect(localStorage.getItem('lapvoice.dev')).toBe('1');
-    $('#ui [data-v=new]').click();
-    expect(localStorage.getItem('lapvoice.ui')).toBeNull();
-    vi.spyOn(console, 'error').mockImplementation(() => {});   // jsdom не умеет переходить на другую страницу
-    $('#ui [data-v=classic]').click();
-    expect(localStorage.getItem('lapvoice.ui')).toBe('classic');
     $('#devHide').click();
     expect($('#dev').hidden).toBe(true);
     expect(localStorage.getItem('lapvoice.dev')).toBeNull();

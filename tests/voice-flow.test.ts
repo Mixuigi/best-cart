@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /// <reference types="node" />
-// Классическая страница целиком (classic.html + classic.ts, заморожена): фейковый WebAudio, фрагменты озвучки берутся с диска.
+// Страница целиком, сценарии заезда: фейковый WebAudio, фрагменты озвучки берутся с диска.
 // Заезд гонит встроенный симулятор: json → diff → lap → Streak → announce.
 import {describe, expect, it, vi} from 'vitest';
-import {$, FakeWS, bootClassic as boot, heard, hooks, log, missing, played, sockets} from './page-env.js';
+import {$, FakeWS, boot, heard, hooks, log, missing, played, sockets} from './page-env.js';
 
 hooks();
 
-describe('Голос круга: классическая страница', () => {
+describe('Голос круга: заезд', () => {
   it('озвучка круга: время ×2, позиция, лидер; личный рекорд; повтор с наушников', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);   // круги: я 65.25, лидер 64.45
     await boot({num: '7', voice: 'nn:dmitry', simPlan: '5*2', simEvery: 6});
@@ -70,7 +70,7 @@ describe('Голос круга: классическая страница', () 
     w.onmessage?.({data: JSON.stringify([1, 2])});
     expect($('#lap').textContent).toBe('1:03.90');
     $('#go').click();
-    expect($('#go').textContent).toBe('▶ СТАРТ');
+    expect($('#goTxt').textContent).toBe('СТАРТ');
   });
 
   it('номер с буквой: латиница не вводится, русская буква совпадает с латинским двойником тайминга и озвучивается', async () => {
@@ -101,7 +101,7 @@ describe('Голос круга: классическая страница', () 
 
   it('буква в номере: голос говорит её своим фрагментом, без фрагмента — пропускает', async () => {
     for(const [num, voice, want] of [['7д', 'nn:svetlana', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
-      await boot({num, voice, sayTaunt: false});
+      await boot({num, voice, sayTaunt: false}, {store: {'lapvoice.glados': '1'}});
       expect($('#bgHint').textContent).toBe('');           // голос готов, отсутствие буквы не ошибка
       played.length = 0;
       $('#go').click();
@@ -112,7 +112,7 @@ describe('Голос круга: классическая страница', () 
 
   it('пока фрагменты не скачались — системный голос тем же текстом', async () => {
     const tts: string[] = [];
-    await boot({num: '12', voice: 'nn:glados'}, {clips: false, tts});
+    await boot({num: '12', voice: 'nn:glados'}, {clips: false, tts, store: {'lapvoice.glados': '1'}});
     expect($('#bgHint').textContent).toContain('Загружаю голос «GLaDOS»: 0/');
     $('#go').click();
     expect(tts).toEqual(['Слежу за картом двенадцать']);
@@ -129,7 +129,7 @@ describe('Голос круга: классическая страница', () 
   });
 
   it('GLaDOS: все фрагменты на месте, приколдес на 5-м круге на 13-м месте', async () => {
-    await boot({num: '7', voice: 'nn:glados', simPlan: '13*6'});
+    await boot({num: '7', voice: 'nn:glados', simPlan: '13*6'}, {store: {'lapvoice.glados': '1'}});
     expect(missing).toEqual([]);
     expect($('#bgHint').textContent).toBe('');           // голос загружен, системный не нужен
     expect($('#tauntRow').hidden).toBe(false);
@@ -146,7 +146,7 @@ describe('Голос круга: классическая страница', () 
     expect(laps[4]).toContain('… Я запишу в свой отчёт твои результаты. … Их никто не увидит.');
     expect(laps[5]).not.toContain('приколдес');
     expect(l.at(-1)).toBe('Сценарий закончился.');
-    expect($('#go').textContent).toBe('▶ СТАРТ');
+    expect($('#goTxt').textContent).toBe('СТАРТ');
   });
 
   it('Светик: приколдес молчит, связь и переподключение не рвут серию', async () => {
@@ -165,7 +165,7 @@ describe('Голос круга: классическая страница', () 
   it('номер карта из табло и настройки переживают перезагрузку', async () => {
     await boot({num: '5', voice: 'nn:dmitry', rep: '3'});
     expect($('#kNum').textContent).toBe('5');
-    expect((document.querySelector('#rep') as HTMLSelectElement).value).toBe('3');
+    expect($('#rep [data-v="3"]').getAttribute('aria-checked')).toBe('true');
     expect((document.querySelector('#voice') as HTMLSelectElement).value).toBe('nn:dmitry');
     const num = document.querySelector('#num') as HTMLInputElement;
     num.value = ' 12 '; num.dispatchEvent(new Event('input'));

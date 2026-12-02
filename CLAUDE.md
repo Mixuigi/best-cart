@@ -10,8 +10,7 @@
 
 | Путь | Что это |
 |---|---|
-| `voice/index.html`, `voice/src/app.ts` | Страница (её грузит и APK): вкладки Заезд · Табло · Настройки, темы Авто/Светлая/Тёмная (`lapvoice.theme`, ставится inline-скриптом до отрисовки), секретная GLaDOS (`lapvoice.glados`; удержание «Проверить голос» 5 с). https://mixuigi.github.io/best-cart/voice/ |
-| `voice/classic.html`, `voice/src/classic.ts` | Классический интерфейс, **заморожен** 2026-12-02 (тег `ui-classic`). Открывается только выбором «Интерфейс: классический» в «Для разработчика» (`lapvoice.ui`); без выбора уводит на `./`. `next.html` — редирект на `./` |
+| `voice/index.html`, `voice/src/app.ts` | Страница (её грузит и APK): вкладки Заезд · Табло · Настройки или всё на одной странице (кнопка вверху, `lapvoice.layout`; подсказка о ней один раз — `lapvoice.tipLayout`), темы Авто/Светлая/Тёмная (`lapvoice.theme`, ставится inline-скриптом до отрисовки), секретная GLaDOS (`lapvoice.glados`; удержание «Проверить голос» 5 с). https://mixuigi.github.io/best-cart/voice/ |
 | `voice/src/global.d.ts` | Типы моста APK (`GolosApp`, в т.ч. необязательный `setBars`) и прочего окружения страниц |
 | `voice/src/*.ts` | Код: `app.ts` (UI, WebAudio, KC-сокет, симулятор), `text.ts` (фразы, числа словами, форматирование), `tracks.ts` (55 трасс, поиск), `streak.ts` (серии приколдесов), `cfg.ts` (настройки), `kc.ts` (протокол, лидер, «осталось»), `plan.ts` (план симулятора), `voices.ts` (`VOICES`) |
 | `index.html` | Редирект с корня сайта на `voice/` |
@@ -20,8 +19,8 @@
 | `voice/make_glados2_clips.py` | Генератор фрагментов GLaDOS (модель RUTTS) + её личные фразы `HI`, `RIDE` |
 | `voice/test_clips.py`, `voice/mypy.ini` | Тесты и mypy --strict генераторов |
 | `voice/requirements.txt` | Пакеты для генераторов (Python 3.11) |
-| `tests/*.test.ts` | Vitest: юнит-тесты модулей, `voice-page.test.ts` (страница) и `voice-classic.test.ts` (классическая) — страница целиком в jsdom, окружение в `tests/page-env.ts` (фейковый WebAudio, сокет, mp3 с диска) |
-| `build.mjs` | Сборка: tsc → `dist/`, HTML (`index.html`, `classic.html`, `next.html`) и `snd/`, метка `?v=` на модулях (Pages кэширует 10 мин) |
+| `tests/*.test.ts` | Vitest: юнит-тесты модулей, `voice-page.test.ts` (интерфейс) и `voice-flow.test.ts` (сценарии заезда) — страница целиком в jsdom, окружение в `tests/page-env.ts` (фейковый WebAudio, сокет, mp3 с диска) |
+| `build.mjs` | Сборка: tsc → `dist/`, HTML (`index.html`, `next.html` — редирект) и `snd/`, метка `?v=` на модулях (Pages кэширует 10 мин) |
 | `stryker.config.json` | Мутационное тестирование (`npm run mutate`, отчёт в `reports/mutation/`) |
 | `android/` | APK «Lap Voice» — WebView с `voice/` + фоновая служба. Собирает GitHub Actions |
 | `.github/workflows/pages.yml` | Проверки (tsc, vitest, mypy, unittest) → сборка → Pages. `dev` — только проверки |

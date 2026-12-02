@@ -1,5 +1,5 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono (index.html, его грузит и APK).
-   Вкладки Заезд · Табло · Настройки, темы, секретная GLaDOS. Классический интерфейс заморожен в classic.html + classic.ts. */
+   Вкладки Заезд · Табло · Настройки или одна страница, темы, секретная GLaDOS. */
 import {CLIP_KEYS, LETTER_CLIPS, isTimeKey, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
@@ -595,20 +595,39 @@ type Tab = 'run' | 'board' | 'set';
 const TAB_EL: Readonly<Record<Tab, string>> = {run:'#tabRun', board:'#tabBoard', set:'#tabSet'};
 const tabOf = (x: unknown): Tab => x && typeof x === 'object' && 'tab' in x && (x.tab === 'board' || x.tab === 'set') ? x.tab : 'run';
 let tabNow: Tab = 'run';
+/* ---------- Вид: вкладки или все разделы на одной странице (кнопка вверху), подсказка о ней — один раз ---------- */
+const LAYOUT_KEY = 'lapvoice.layout', TIP_KEY = 'lapvoice.tipLayout';
+const store = {
+  get(k: string): string | null { try{ return localStorage.getItem(k); }catch{ return null; } },
+  set(k: string, v: string | null): void { try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch{ /* приватный режим */ } }
+};
+const onePage = (): boolean => store.get(LAYOUT_KEY) === 'one';
+function layout(): void {
+  const one = onePage(), b = $('#layoutBtn');
+  document.documentElement.classList.toggle('one', one);
+  b.setAttribute('aria-pressed', String(one));
+  b.setAttribute('aria-label', one ? 'Вкладки внизу' : 'Все разделы на одной странице');
+  b.querySelector('use')?.setAttribute('href', one ? '#i-tabs' : '#i-one');
+  if(one && tabOf(history.state) !== 'run') history.replaceState(null, '');
+  show(one ? 'run' : tabNow);
+}
+function tipDone(): void { store.set(TIP_KEY, '1'); $('#layoutTip').hidden = true; }
+
 function show(t: Tab): void {
   tabNow = t;
-  for(const k of ['run', 'board', 'set'] as const) $(TAB_EL[k]).hidden = k !== t;
+  for(const k of ['run', 'board', 'set'] as const) $(TAB_EL[k]).hidden = !onePage() && k !== t;
   for(const b of document.querySelectorAll<HTMLElement>('.nav [data-tab]')) b.setAttribute('aria-selected', String(b.dataset['tab'] === t));
   document.documentElement.scrollTop = 0;
   ui();
 }
 function goTab(t: Tab): void {
+  if(onePage()){ $(TAB_EL[t]).scrollIntoView?.(); return; }
   if(t === tabNow) return;
   if(t === 'run'){ if(tabOf(history.state) !== 'run') history.back(); else show('run'); return; }
   if(tabNow === 'run') history.pushState({tab:t}, ''); else history.replaceState({tab:t}, '');
   show(t);
 }
-addEventListener('popstate', e => show(tabOf(e.state)));
+addEventListener('popstate', e => { if(!onePage()) show(tabOf(e.state)); });
 
 /* ---------- UI ---------- */
 const byPos = (a: Comp, b: Comp): number => (num(a[F.POS]) || 99) - (num(b[F.POS]) || 99);
@@ -657,7 +676,7 @@ function ui(): void {
   $('#lap').textContent = last ? fmt(last.lt) : me && num(me[F.LAST1]) > 0 ? fmt(num(me[F.LAST1])) : '-:--.--';
   $('#lap').className = 'lap' + (last?.pb ? ' pb' : '');
   $('#pkLap').textContent = last ? fmt(last.lt) : '';
-  if(tabNow === 'board') renderBoard();
+  if(tabNow === 'board' || onePage()) renderBoard();
   $('#best').textContent = fmt(me ? num(me[F.BEST]) : last?.best);
   $('#pos').textContent = String((me ? me[F.POS] : last?.pos) || '—');
   $('#laps').textContent = String((me ? me[F.LAPS] : last?.n) ?? '—');
@@ -712,6 +731,9 @@ function bind(): void {
   Pocket.bind();
   $('.nav').onclick = e => { const t = closestData(e, 'data-tab')?.dataset['tab']; if(t === 'run' || t === 'board' || t === 'set') goTab(t); };
   $('#kartLink').onclick = () => { goTab('set'); $('#secKart').scrollIntoView?.(); };
+  $('#layoutBtn').onclick = () => { store.set(LAYOUT_KEY, onePage() ? null : 'one'); tipDone(); layout(); };
+  $('#layoutTipOk').onclick = tipDone;
+  $('#layoutTip').hidden = store.get(TIP_KEY) === '1';
   const showBoost = (): void => { $('#boostVal').textContent = Math.round(cfg.boost * 100) + ' %'; };
   $in('#boost').value = String(cfg.boost);
   $('#boost').addEventListener('input', () => { cfg.boost = +$in('#boost').value; showBoost(); });
@@ -723,7 +745,6 @@ function bind(): void {
   $('#bgApp').hidden = !app; $('#bgWeb').hidden = !!app;
   Secret.hold($('#testV'), () => Sample.say([...lapKeys(64326), '.', 'leader', ',', ...lapKeys(63412), '.']));
   $('#unlockReset').onclick = () => Secret.reset();
-  $('#ui').onclick = e => { if(closestData(e, 'data-v')?.dataset['v'] !== 'classic') return; try{ localStorage.setItem('lapvoice.ui', 'classic'); }catch{ /* приватный режим */ } location.href = 'classic.html'; };
   $('#ver').onclick = () => Dev.tap();
   $('#devHide').onclick = () => Dev.set(false);
   $('#dev').hidden = !Dev.on(); Dev.label();
@@ -743,7 +764,7 @@ function bind(): void {
     const b = closestData(e, 'data-id'); if(!b) return;
     q.value = ''; draw();
     if(b.dataset['id'] === 'custom'){ custom = true; showCur(); $('#track').focus(); return; }
-    custom = false; $in('#track').value = b.dataset['id'] ?? ''; showCur(); setCfg('track', b.dataset['id'] ?? '');
+    custom = false; $in('#track').value = b.dataset['id'] ?? ''; setCfg('track', b.dataset['id'] ?? ''); showCur();
   };
   const tr = $in('#track'); tr.value = cfg.track;
   tr.addEventListener('change', () => { setCfg('track', tr.value.trim()); showCur(); });
@@ -753,5 +774,5 @@ if(curVoice()?.secret && !Secret.open()){ cfg.voice = 'nn:svetlana'; save(); }  
 if(tabOf(history.state) !== 'run') history.replaceState(null, '');   // после перезагрузки — всегда Заезд
 Theme.apply();
 Voice.fill();
-loadVoice(); bind(); ui();
+loadVoice(); bind(); layout(); ui();
 setInterval(() => { const d = new Date(); $('#clock').textContent = d.toTimeString().slice(0,8); renderRun(); }, 1000);

@@ -53,12 +53,11 @@ export class FakeWS {
   close(): void { this.readyState = 3; }
 }
 export const sockets: FakeWS[] = [];
-export interface Env { clips?: boolean; tts?: string[]; app?: Array<string>; page?: 'index' | 'classic'; store?: Record<string, string>; bridge?: Record<string, unknown> }
-const html = {index: readFileSync(root + 'index.html', 'utf8'), classic: readFileSync(root + 'classic.html', 'utf8')};
+export interface Env { clips?: boolean; tts?: string[]; app?: Array<string>; store?: Record<string, string>; bridge?: Record<string, unknown> }
+const html = readFileSync(root + 'index.html', 'utf8');
 export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise<void> {
   vi.resetModules();
-  const page = env.page ?? 'index';
-  document.documentElement.innerHTML = html[page].replace(/<script[\s\S]*?<\/script>/g, '');
+  document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, '');
   localStorage.setItem('lapvoice.v1', JSON.stringify({keep: 0, simEvery: 1, ...cfg}));
   for(const [k, v] of Object.entries(env.store ?? {})) localStorage.setItem(k, v);
   Object.assign(globalThis, {AudioContext: FakeCtx, AudioBuffer: FakeBuffer});
@@ -79,10 +78,9 @@ export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise
   }
   const app = env.app;
   if(app) vi.stubGlobal('GolosApp', {speak: (t: string) => { app.push(t); }, stopSpeak(){}, setStatus: (t: string) => { app.push('status: ' + t); }, ...env.bridge});
-  if(page === 'classic') await import('../voice/src/classic.js'); else await import('../voice/src/app.js');
+  await import('../voice/src/app.js');
   await vi.advanceTimersByTimeAsync(3000);   // докачать фрагменты
 }
-export const bootClassic = (cfg: Record<string, unknown>, env: Env = {}): Promise<void> => boot(cfg, {...env, page: 'classic'});
 export const $ = (s: string): HTMLElement => { const e = document.querySelector<HTMLElement>(s); if(!e) throw new Error(s); return e; };
 export const log = (): string[] => [...$('#simLog').children].map(e => e.textContent ?? '');
 
