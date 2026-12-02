@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /// <reference types="node" />
-// Страница целиком: настоящий HTML и app.ts, фейковый WebAudio, фрагменты озвучки берутся с диска.
+// Классическая страница целиком (classic.html + classic.ts, заморожена): фейковый WebAudio, фрагменты озвучки берутся с диска.
 // Заезд гонит встроенный симулятор: json → diff → lap → Streak → announce.
 import {describe, expect, it, vi} from 'vitest';
-import {$, FakeWS, boot, heard, hooks, log, missing, played, sockets} from './page-env.js';
+import {$, FakeWS, bootClassic as boot, heard, hooks, log, missing, played, sockets} from './page-env.js';
 
 hooks();
 
-describe('Голос круга: страница', () => {
+describe('Голос круга: классическая страница', () => {
   it('озвучка круга: время ×2, позиция, лидер; личный рекорд; повтор с наушников', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);   // круги: я 65.25, лидер 64.45
     await boot({num: '7', voice: 'nn:dmitry', simPlan: '5*2', simEvery: 6});

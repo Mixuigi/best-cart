@@ -9,13 +9,13 @@ const stamp = (s) => s.replace(/((?:from|import)\s*\(?\s*['"]\.{1,2}\/[^'"]+?\.j
 
 rmSync('dist', {recursive: true, force: true});
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json'], {stdio: 'inherit'});
-for (const f of ['index.html', 'voice/index.html', 'voice/next.html', 'voice/snd']) cpSync(f, 'dist/' + f, {recursive: true});
+for (const f of ['index.html', 'voice/index.html', 'voice/classic.html', 'voice/next.html', 'voice/snd']) cpSync(f, 'dist/' + f, {recursive: true});
 
 for (const f of readdirSync('dist/voice/src')) {
   const p = 'dist/voice/src/' + f;
   writeFileSync(p, stamp(readFileSync(p, 'utf8')));
 }
-for (const [page, js] of [['index.html', 'app.js'], ['next.html', 'next.js']]) {
+for (const [page, js] of [['index.html', 'app.js'], ['classic.html', 'classic.js']]) {
   const p = 'dist/voice/' + page, html = readFileSync(p, 'utf8');
   const out = html.replace(`src="src/${js}"`, `src="src/${js}?v=${v}"`);
   if (out === html) throw new Error(`В voice/${page} нет <script src="src/${js}">`);

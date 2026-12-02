@@ -53,8 +53,8 @@ export class FakeWS {
   close(): void { this.readyState = 3; }
 }
 export const sockets: FakeWS[] = [];
-export interface Env { clips?: boolean; tts?: string[]; app?: Array<string>; page?: 'index' | 'next'; store?: Record<string, string>; bridge?: Record<string, unknown> }
-const html = {index: readFileSync(root + 'index.html', 'utf8'), next: readFileSync(root + 'next.html', 'utf8')};
+export interface Env { clips?: boolean; tts?: string[]; app?: Array<string>; page?: 'index' | 'classic'; store?: Record<string, string>; bridge?: Record<string, unknown> }
+const html = {index: readFileSync(root + 'index.html', 'utf8'), classic: readFileSync(root + 'classic.html', 'utf8')};
 export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise<void> {
   vi.resetModules();
   const page = env.page ?? 'index';
@@ -79,9 +79,10 @@ export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise
   }
   const app = env.app;
   if(app) vi.stubGlobal('GolosApp', {speak: (t: string) => { app.push(t); }, stopSpeak(){}, setStatus: (t: string) => { app.push('status: ' + t); }, ...env.bridge});
-  if(page === 'next') await import('../voice/src/next.js'); else await import('../voice/src/app.js');
+  if(page === 'classic') await import('../voice/src/classic.js'); else await import('../voice/src/app.js');
   await vi.advanceTimersByTimeAsync(3000);   // докачать фрагменты
 }
+export const bootClassic = (cfg: Record<string, unknown>, env: Env = {}): Promise<void> => boot(cfg, {...env, page: 'classic'});
 export const $ = (s: string): HTMLElement => { const e = document.querySelector<HTMLElement>(s); if(!e) throw new Error(s); return e; };
 export const log = (): string[] => [...$('#simLog').children].map(e => e.textContent ?? '');
 

@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0d1113">
 <title>Голос круга</title>
-<script>try{var t=localStorage.getItem('lapvoice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{if(localStorage.getItem('lapvoice.ui')==='classic')location.replace('classic.html'+location.search);var t=localStorage.getItem('lapvoice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@500;700&display=swap">
 <style>
@@ -289,6 +289,9 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
         <div class="seg" id="simEvery" role="radiogroup" aria-labelledby="simEveryLbl"><button role="radio" data-v="1">1 с, текст</button><button role="radio" data-v="6">6 с</button><button role="radio" data-v="20">20 с, карман</button></div></div>
       <button id="test"><svg class="i"><use href="#i-sim"/></svg><span id="testTxt">Запустить симуляцию</span></button>
       <div class="simlog" id="simLog"></div>
+      <h2>Интерфейс</h2>
+      <div class="set col"><span class="lbl" id="uiLbl">Интерфейс<small>классический заморожен и не развивается; вернуться — ссылка «Новый интерфейс» вверху его страницы</small></span>
+        <div class="seg" id="ui" role="radiogroup" aria-labelledby="uiLbl"><button role="radio" data-v="new" aria-checked="true">новый</button><button role="radio" data-v="classic" aria-checked="false">классический</button></div></div>
       <h2>Секрет</h2>
       <div class="gap8"><button id="unlockReset">Сбросить секрет GLaDOS</button></div>
       <p class="ver" id="ver"></p>
@@ -308,4 +311,4 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
   <button id="pkExit" hidden>Выйти</button>
 </div>
 
-<script type="module" src="src/next.js"></script>
+<script type="module" src="src/app.js"></script>

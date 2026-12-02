@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Новый интерфейс (next.html + next.ts): вкладки, тема, секретная GLaDOS, симулятор из раздела для разработчика.
+// Страница (index.html + app.ts) целиком: вкладки, тема, секретная GLaDOS, симулятор из раздела для разработчика.
 import {describe, expect, it, vi} from 'vitest';
 import {$, boot, heard, hooks, log, played, sockets} from './page-env.js';
 
@@ -10,9 +10,9 @@ const sel = (s: string): HTMLSelectElement => $(s) as HTMLSelectElement;
 const press = (ev: string): void => { $('#testV').dispatchEvent(new Event(ev)); };
 const tab = (): string => ['#tabRun', '#tabBoard', '#tabSet'].filter(s => !$(s).hidden).join();
 
-describe('Голос круга: новый интерфейс', () => {
+describe('Голос круга: страница', () => {
   it('вкладки переключаются без остановки заезда и сокета, «назад» возвращает на Заезд', async () => {
-    await boot({num: '7', voice: 'nn:svetlana'}, {page: 'next'});
+    await boot({num: '7', voice: 'nn:svetlana'}, {});
     expect(tab()).toBe('#tabRun');
     $('#go').click();
     expect($('#goTxt').textContent).toBe('СТОП');
@@ -35,7 +35,7 @@ describe('Голос круга: новый интерфейс', () => {
   });
 
   it('симулятор из раздела для разработчика: вкладки не мешают, табло заполнено', async () => {
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '3*4'}, {page: 'next'});
+    await boot({num: '7', voice: 'nn:svetlana', simPlan: '3*4'}, {});
     $('#test').click();
     expect($('#testTxt').textContent).toBe('Остановить симуляцию');
     $('#navBoard').click();
@@ -49,7 +49,7 @@ describe('Голос круга: новый интерфейс', () => {
 
   it('тема: выбор сохраняется отдельным ключом, ставит data-theme, theme-color и панели APK', async () => {
     const app: string[] = [], bars: boolean[] = [];
-    await boot({}, {page: 'next', app, bridge: {setBars: (d: boolean) => { bars.push(d); }}});
+    await boot({}, {app, bridge: {setBars: (d: boolean) => { bars.push(d); }}});
     expect(document.documentElement.dataset['theme']).toBeUndefined();
     expect($('#theme [data-v=auto]').getAttribute('aria-checked')).toBe('true');
     $('#theme [data-v=light]').click();
@@ -64,12 +64,12 @@ describe('Голос круга: новый интерфейс', () => {
     expect(document.documentElement.dataset['theme']).toBeUndefined();
     expect($('#bgApp').hidden).toBe(false);              // в APK — одна строка вместо советов про Chrome
     expect($('#bgWeb').hidden).toBe(true);
-    await boot({}, {page: 'next', store: {'lapvoice.theme': 'light'}});
+    await boot({}, {store: {'lapvoice.theme': 'light'}});
     expect(document.documentElement.dataset['theme']).toBe('light');
   });
 
   it('GLaDOS скрыта; удержание 5 с открывает её и звучит одна фраза её голосом', async () => {
-    await boot({voice: 'nn:svetlana'}, {page: 'next'});
+    await boot({voice: 'nn:svetlana'}, {});
     expect(voices()).toEqual(['nn:svetlana', 'nn:dmitry', 'nn:radio']);
     played.length = 0;
     press('pointerdown');
@@ -88,8 +88,8 @@ describe('Голос круга: новый интерфейс', () => {
     expect(document.getElementById('glitch')).toBeNull();
     expect($('#testV').className).not.toMatch(/g[12]/);
     const h = heard();
-    expect(h).toHaveLength(1);                            // gl_unlock ещё нет — одно приветствие, без пробной фразы
-    expect(h[0]).toMatch(/^hi_glados[1-4]$/);
+    expect(h).toHaveLength(1);                            // одна фраза открытия, без приветствия и пробной фразы
+    expect(h[0]).toMatch(/^gl_unlock[1-6]$/);
     played.length = 0;
     press('pointerdown'); await vi.advanceTimersByTimeAsync(6000); press('pointerup'); $('#testV').click();
     await vi.advanceTimersByTimeAsync(100);
@@ -97,7 +97,7 @@ describe('Голос круга: новый интерфейс', () => {
   });
 
   it('удержание короче 5 с — молча сброс и обычная пробная фраза', async () => {
-    await boot({voice: 'nn:svetlana'}, {page: 'next'});
+    await boot({voice: 'nn:svetlana'}, {});
     played.length = 0;
     press('pointerdown');
     await vi.advanceTimersByTimeAsync(3000);
@@ -115,10 +115,25 @@ describe('Голос круга: новый интерфейс', () => {
     expect(menu.defaultPrevented).toBe(true);
   });
 
-  it('уже выбранная GLaDOS считается открытой; сброс секрета возвращает Светика', async () => {
-    await boot({voice: 'nn:glados'}, {page: 'next'});
-    expect(localStorage.getItem('lapvoice.glados')).toBe('1');
+  it('выбранная раньше GLaDOS без открытия скрыта и сменяется Светиком', async () => {
+    await boot({voice: 'nn:glados'}, {});
+    expect(localStorage.getItem('lapvoice.glados')).toBeNull();
+    expect(voices()).not.toContain('nn:glados');
+    expect(sel('#voice').value).toBe('nn:svetlana');
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:svetlana');
+  });
+
+  it('открытая GLaDOS остаётся в списке; повторный выбор — приветствие; сброс секрета возвращает Светика', async () => {
+    await boot({voice: 'nn:glados'}, {store: {'lapvoice.glados': '1'}});
     expect(sel('#voice').value).toBe('nn:glados');
+    const v = sel('#voice');
+    v.value = 'nn:dmitry'; v.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(3000);
+    played.length = 0;
+    v.value = 'nn:glados'; v.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(heard()).toHaveLength(1);
+    expect(heard()[0]).toMatch(/^(hi_glados[1-4]|gl_back[1-3])$/);
     expect($('#tauntRow').hidden).toBe(false);
     $('#unlockReset').click();
     expect(voices()).not.toContain('nn:glados');
@@ -129,7 +144,7 @@ describe('Голос круга: новый интерфейс', () => {
   });
 
   it('настройки: переключатели, сегменты, «когда говорить лидера» скрыт при «не говорить»', async () => {
-    await boot({rep: 2, sayGap: false, leaderMode: 'p1best'}, {page: 'next'});
+    await boot({rep: 2, sayGap: false, leaderMode: 'p1best'}, {});
     expect($('#rep [data-v="2"]').getAttribute('aria-checked')).toBe('true');
     $('#rep [data-v="3"]').click();
     $('#sayGap').click();
@@ -141,5 +156,10 @@ describe('Голос круга: новый интерфейс', () => {
     expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}')).toMatchObject({rep: 3, sayGap: true, leaderMode: 'off', keep: 1});
     expect($('#rep [data-v="3"]').getAttribute('aria-checked')).toBe('true');
     expect($('#ver').textContent).toMatch(/^Сборка /);
+    $('#ui [data-v=new]').click();
+    expect(localStorage.getItem('lapvoice.ui')).toBeNull();
+    vi.spyOn(console, 'error').mockImplementation(() => {});   // jsdom не умеет переходить на другую страницу
+    $('#ui [data-v=classic]').click();
+    expect(localStorage.getItem('lapvoice.ui')).toBe('classic');
   });
 });

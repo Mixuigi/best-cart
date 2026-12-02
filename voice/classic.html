@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Голос круга</title>
+<script>/* классический интерфейс заморожен: открывается только выбором в «Для разработчика» нового */try{if(localStorage.getItem('lapvoice.ui')!=='classic')location.replace('./'+location.search)}catch(e){}</script>
 <meta name="theme-color" content="#0d1113">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@500;700&display=swap">
@@ -84,6 +85,7 @@ select{max-width:60%}
 </style>
 
 <div class="wrap">
+  <a href="./" id="toNew" style="align-self:flex-end;color:var(--dim);font-size:14px;padding:8px 0" onclick="try{localStorage.removeItem('lapvoice.ui')}catch(e){}">Новый интерфейс</a>
   <div class="top"><span class="dot" id="dot"></span><span class="run" id="run">не подключено</span><span id="clock"></span></div>
 
   <div class="big">
@@ -184,4 +186,4 @@ select{max-width:60%}
   </div>
 </div>
 
-<script type="module" src="src/app.js"></script>
+<script type="module" src="src/classic.js"></script>

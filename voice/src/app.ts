@@ -1,5 +1,5 @@
-/* Голос круга, новый интерфейс (next.html): вкладки Заезд · Табло · Настройки, светлая тема, секретная GLaDOS.
-   Логика — копия app.ts (классическая страница, её грузит APK); общие модули расширяются только совместимо. */
+/* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono (index.html, его грузит и APK).
+   Вкладки Заезд · Табло · Настройки, темы, секретная GLaDOS. Классический интерфейс заморожен в classic.html + classic.ts. */
 import {CLIP_KEYS, LETTER_CLIPS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
@@ -45,8 +45,8 @@ const Clips = {                              // нейроголос: заран
     if(this.name !== name) this.buf = {};
     this.name = name; this.ready = false; this.loading = true; this.errs = []; this.miss.clear();
     const own = Object.values(VOICES).filter(v => v.clips === name);
-    const opt = [...own.flatMap(v => v.unlock ? [v.unlock] : []), ...LETTER_CLIPS];   // необязательные: нет файла — не ошибка
-    const hi = own.flatMap(v => [...(v.unlock ? [v.unlock] : []), ...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
+    const opt = [...own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? [])]), ...LETTER_CLIPS];   // необязательные: нет файла — не ошибка
+    const hi = own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? []), ...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
     const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS, ...opt])].filter(k => !buf[k]);
     let next = 0;
     const worker = async (): Promise<void> => {
@@ -187,14 +187,16 @@ const Voice = {
 };
 function loadVoice(): void { const v = curVoice(); if(v) void Clips.load(v.clips); }
 // Приветствие при выборе голоса — его же голосом, как только фрагмент докачался; не успел за 20 с — молчим
-// first — необязательный фрагмент, который важнее приветствия (фраза открытия секрета): пока он грузится — ждём, нет файла — приветствие
+// extra — необязательные фразы (открытие секрета, возврат): только они (only) или вместе с приветствиями; пока выбранная грузится — ждём,
+// нет её файла — звучит обычное приветствие
 const Greet = {
   want: null as {clips: string; ks: string[]; until: number} | null, lastK: null as string | null,
-  ask(first?: string): void {
+  ask(extra: readonly string[] = [], only = false): void {
     const v = curVoice(); if(!v?.hi) return;
-    const k = pick(v.hi, this.lastK); if(!k) return;
+    const k = pick(only && extra.length ? extra : [...v.hi, ...extra], this.lastK); if(!k) return;
+    const fb = v.hi.includes(k) ? k : pick(v.hi, this.lastK) ?? k;
     this.lastK = k;
-    this.want = {clips:v.clips, ks:first ? [first, k] : [k], until:Date.now() + 20000};
+    this.want = {clips:v.clips, ks:k === fb ? [k] : [k, fb], until:Date.now() + 20000};
     void Clips.audio().resume(); this.check();
   },
   check(): void {
@@ -501,7 +503,7 @@ const Secret = {
     this.set(true);
     const g = document.createElement('div'); g.id = 'glitch'; document.body.append(g); setTimeout(() => g.remove(), 800);
     cfg.voice = 'nn:glados'; save(); Voice.fill(); loadVoice();
-    Greet.ask(curVoice()?.unlock);           // одна фраза: открытие, а без её фрагмента — обычное приветствие
+    Greet.ask(curVoice()?.unlock, true);     // одна фраза: открытие, а без её фрагмента — обычное приветствие
     ui();
   },
   reset(): void {
@@ -646,7 +648,7 @@ function setCfg(id: 'voice' | 'leaderMode' | 'track' | typeof SEGS[number], v: s
   Object.assign(cfg, normCfg({...cfg, [id]: v}, Object.keys(VOICES)));   // строку из контрола — в тип поля
   save();
   if(id === 'keep' && running) Keep.start();
-  if(id === 'voice'){ loadVoice(); Greet.ask(); }
+  if(id === 'voice'){ loadVoice(); Greet.ask(curVoice()?.back); }
   if(id === 'track' && running){ KC.close(); KC.comp = {}; KC.open(); }
   syncControls(); ui();
 }
@@ -675,6 +677,7 @@ function bind(): void {
   $('#bgApp').hidden = !app; $('#bgWeb').hidden = !!app;
   Secret.hold($('#testV'), () => Sample.say([...lapKeys(64326), '.', 'leader', ',', ...lapKeys(63412), '.']));
   $('#unlockReset').onclick = () => Secret.reset();
+  $('#ui').onclick = e => { if(closestData(e, 'data-v')?.dataset['v'] !== 'classic') return; try{ localStorage.setItem('lapvoice.ui', 'classic'); }catch{ /* приватный режим */ } location.href = 'classic.html'; };
   $('#ver').textContent = 'Сборка ' + (new URL(import.meta.url).searchParams.get('v') ?? 'локальная');
   $('#test').onclick = () => Sim.toggle();
   const plan = $in('#simPlan'); plan.value = cfg.simPlan; plan.oninput = () => { cfg.simPlan = plan.value; save(); };
@@ -698,7 +701,7 @@ function bind(): void {
   tr.addEventListener('change', () => { setCfg('track', tr.value.trim()); showCur(); });
   showCur(); syncControls();
 }
-if(cfg.voice === 'nn:glados') Secret.set(true);   // GLaDOS уже выбрана — после обновления не пропадает
+if(curVoice()?.secret && !Secret.open()){ cfg.voice = 'nn:svetlana'; save(); }   // секретный голос без открытия не достаётся даже тем, у кого был выбран
 if(tabOf(history.state) !== 'run') history.replaceState(null, '');   // после перезагрузки — всегда Заезд
 Theme.apply();
 Voice.fill();

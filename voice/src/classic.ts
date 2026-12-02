@@ -1,5 +1,5 @@
-/* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono.
-   Протокол тот же, что в пит-радаре: WebSocket, JSON-снимок + диффы. */
+/* Голос круга, классический интерфейс (classic.html) — заморожен 2026-12-02, не развивается.
+   Открывается только выбором в «Для разработчика» нового интерфейса (localStorage lapvoice.ui = classic). */
 import {CLIP_KEYS, LETTER_CLIPS, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';

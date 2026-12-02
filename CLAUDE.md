@@ -10,8 +10,8 @@
 
 | Путь | Что это |
 |---|---|
-| `voice/index.html` | Разметка и стили страницы, грузит `src/app.js`. https://mixuigi.github.io/best-cart/voice/ |
-| `voice/next.html`, `voice/src/next.ts` | **Новый интерфейс** (в работе, тег `ui-classic` — точка возврата): вкладки Заезд · Табло · Настройки, темы Авто/Светлая/Тёмная (`lapvoice.theme`), секретная GLaDOS (`lapvoice.glados`, удержание «Проверить голос» 5 с). `next.ts` — копия логики `app.ts`; `index.html`/`app.ts` (их грузит APK) не меняются до команды «переключай». https://mixuigi.github.io/best-cart/voice/next.html |
+| `voice/index.html`, `voice/src/app.ts` | Страница (её грузит и APK): вкладки Заезд · Табло · Настройки, темы Авто/Светлая/Тёмная (`lapvoice.theme`, ставится inline-скриптом до отрисовки), секретная GLaDOS (`lapvoice.glados`; удержание «Проверить голос» 5 с). https://mixuigi.github.io/best-cart/voice/ |
+| `voice/classic.html`, `voice/src/classic.ts` | Классический интерфейс, **заморожен** 2026-12-02 (тег `ui-classic`). Открывается только выбором «Интерфейс: классический» в «Для разработчика» (`lapvoice.ui`); без выбора уводит на `./`. `next.html` — редирект на `./` |
 | `voice/src/global.d.ts` | Типы моста APK (`GolosApp`, в т.ч. необязательный `setBars`) и прочего окружения страниц |
 | `voice/src/*.ts` | Код: `app.ts` (UI, WebAudio, KC-сокет, симулятор), `text.ts` (фразы, числа словами, форматирование), `tracks.ts` (55 трасс, поиск), `streak.ts` (серии приколдесов), `cfg.ts` (настройки), `kc.ts` (протокол, лидер, «осталось»), `plan.ts` (план симулятора), `voices.ts` (`VOICES`) |
 | `index.html` | Редирект с корня сайта на `voice/` |
@@ -20,8 +20,8 @@
 | `voice/make_glados2_clips.py` | Генератор фрагментов GLaDOS (модель RUTTS) + её личные фразы `HI`, `RIDE` |
 | `voice/test_clips.py`, `voice/mypy.ini` | Тесты и mypy --strict генераторов |
 | `voice/requirements.txt` | Пакеты для генераторов (Python 3.11) |
-| `tests/*.test.ts` | Vitest: юнит-тесты модулей, `voice-page.test.ts` (классическая страница) и `voice-next.test.ts` (новая) — страница целиком в jsdom, окружение в `tests/page-env.ts` (фейковый WebAudio, сокет, mp3 с диска) |
-| `build.mjs` | Сборка: tsc → `dist/`, HTML (`index.html`, `next.html`) и `snd/`, метка `?v=` на модулях (Pages кэширует 10 мин) |
+| `tests/*.test.ts` | Vitest: юнит-тесты модулей, `voice-page.test.ts` (страница) и `voice-classic.test.ts` (классическая) — страница целиком в jsdom, окружение в `tests/page-env.ts` (фейковый WebAudio, сокет, mp3 с диска) |
+| `build.mjs` | Сборка: tsc → `dist/`, HTML (`index.html`, `classic.html`, `next.html`) и `snd/`, метка `?v=` на модулях (Pages кэширует 10 мин) |
 | `stryker.config.json` | Мутационное тестирование (`npm run mutate`, отчёт в `reports/mutation/`) |
 | `android/` | APK «Lap Voice» — WebView с `voice/` + фоновая служба. Собирает GitHub Actions |
 | `.github/workflows/pages.yml` | Проверки (tsc, vitest, mypy, unittest) → сборка → Pages. `dev` — только проверки |
@@ -128,6 +128,6 @@ python -m uv pip install --python ~/venvs/rutts -r voice/requirements.txt
 Зачем: Chrome на Android теряет мобильный интернет через 15–20 с после выключения экрана (на Wi-Fi работает), и страница в кармане замолкает. APK открывает ту же страницу `voice/` в WebView и держит фоновую службу `KeepAliveService` (foreground service типа mediaPlayback + partial wake lock + Wi-Fi lock) — так у процесса остаётся сеть. WebView переопределяет `onWindowVisibilityChanged` (всегда VISIBLE), чтобы Chromium не тормозил таймеры.
 
 - Логика остаётся на сайте: правки страницы приезжают в приложение через Pages (страница грузится с `?v=время`), пересобирать APK не нужно.
-- Мост JS → Android: `window.GolosApp` (`speak`, `stopSpeak`, `setStatus`, `maxVolume`). Системный голос в приложении — Android TextToSpeech (в WebView нет Web Speech). Кнопки наушников ловит нативная MediaSession и зовёт `repeatLast()` на странице.
+- Мост JS → Android: `window.GolosApp` (`speak`, `stopSpeak`, `setStatus`, `maxVolume`, с 1.5 — `setBars`; страница зовёт новые методы через `?.`, чтобы работать и в старом APK). Системный голос в приложении — Android TextToSpeech (в WebView нет Web Speech). Кнопки наушников ловит нативная MediaSession и зовёт `repeatLast()` на странице.
 - Сборка — `.github/workflows/apk.yml` при пуше в `android/**`; APK — в релиз `apk` (`lap-voice.apk`). applicationId прежний `by.mixuigi.golos`, чтобы ставилось поверх старых версий. При ошибке лог сборки уходит в релиз `apk-log` (`build-log.txt`), его можно скачать без авторизации.
-- Подпись: `android/app/sign.p12` (пароль в `app/build.gradle`) закоммичен намеренно, чтобы новые сборки ставились поверх старых. При изменениях поднимать `versionCode` (сейчас 5, версия 1.4).
+- Подпись: `android/app/sign.p12` (пароль в `app/build.gradle`) закоммичен намеренно, чтобы новые сборки ставились поверх старых. При изменениях поднимать `versionCode` (сейчас 6, версия 1.5). Тема приложения — по системе (`res/values*/themes.xml`, `isLightTheme` → `prefers-color-scheme` в WebView; `uiMode` в `configChanges`, поэтому смена темы системы применяется при следующем запуске — страница посреди заезда не перезагружается). `GolosApp.setBars(dark)` красит системные панели под тему страницы.
