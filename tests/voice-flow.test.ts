@@ -100,7 +100,7 @@ describe('Голос круга: заезд', () => {
   });
 
   it('буква в номере: голос говорит её своим фрагментом, без фрагмента — пропускает', async () => {
-    for(const [num, voice, want] of [['7д', 'nn:svetlana', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
+    for(const [num, voice, want] of [['7д', 'nn:svetlana', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['12м', 'nn:svetlana', ['watch', 'n12', 'b_m']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
       await boot({num, voice, sayTaunt: false}, {store: {'lapvoice.glados': '1'}});
       expect($('#bgHint').textContent).toBe('');           // голос готов, отсутствие буквы не ошибка
       played.length = 0;

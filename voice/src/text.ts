@@ -41,7 +41,7 @@ const CHAR_KEY: Readonly<Record<string, string>> = {А:'b_a', Б:'b_b', В:'b_v'
 
 // Буквы, записанные нейроголосами (номера на Маяке: 7Д, 12П, 6Т). Остальные из LETTER говорит только системный голос.
 // Фрагменты необязательные: у голоса без них буква пропускается, голос всё равно «готов».
-export const LETTER_CLIPS: readonly string[] = ['b_d', 'b_p', 'b_t'];
+export const LETTER_CLIPS: readonly string[] = ['b_d', 'b_m', 'b_p', 'b_t'];
 
 // Номер карта для сравнения: без пробелов, заглавными, латиница-двойник → кириллица (12A и 12А — один карт)
 const TWIN: Readonly<Record<string, string>> = {A:'А', B:'В', C:'С', E:'Е', H:'Н', K:'К', M:'М', O:'О', P:'Р', T:'Т', X:'Х', Y:'У'};
