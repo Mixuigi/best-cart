@@ -19,7 +19,7 @@ describe('normSay', () => {
   });
   it('каждое поле своим типом', () => {
     const raw = {rep:'1', every:'3', lapAs:'pb', ahead:'both', behind:'gap', gapBy:'best', leaderMode:'best', leaderWhen:'each',
-      lapNum:true, sayPos:false, sayGap:true, sayPb:false, trend:true, pits:true, blue:true, finish:true, kartCmp:'last'};
+      lapNum:true, sayPos:false, sayGap:true, sayPb:false, trend:true, blue:true, finish:true, kartCmp:'last'};
     expect(normSay(raw)).toEqual({...raw, rep:1, every:3, karts:[]});
   });
   it('номера картов: пустые и битые выкидываются, what по умолчанию — отставание', () => {
@@ -37,8 +37,8 @@ describe('normSay', () => {
 describe('режимы', () => {
   it('готовые: тренировка, квалификация, гонка, дуэль, тихий', () => {
     expect(Object.values(PRESETS).map(p => p.name)).toEqual(['Тренировка', 'Квалификация', 'Sprint race', 'Iron kart', 'Дуэль', 'Тихий']);
-    expect(PRESETS['race']?.say).toMatchObject({lapNum:true, ahead:'gap', behind:'gap', trend:true, pits:false, blue:true, finish:true, leaderMode:'off'});
-    expect(PRESETS['iron']?.say).toMatchObject({lapNum:true, sayGap:true, every:2, pits:true});
+    expect(PRESETS['race']?.say).toMatchObject({lapNum:true, ahead:'gap', behind:'gap', trend:true, blue:true, finish:true, leaderMode:'off'});
+    expect(PRESETS['iron']?.say).toMatchObject({lapNum:true, sayGap:true, every:2});
     expect(PRESETS['quali']?.say).toMatchObject({gapBy:'best', sayGap:true, ahead:'gap'});
     expect(PRESETS['quiet']?.say).toMatchObject({lapAs:'pb', sayPos:false, finish:true});
     expect(PRESETS['train']?.say).toMatchObject({lapAs:'both', sayPos:false, leaderMode:'off'});
@@ -178,7 +178,7 @@ describe('фраза про соперника', () => {
 });
 
 const L = (o: Partial<LapInfo> = {}): LapInfo => ({n:6, lt:64320, pb:false, prevBest:null, pos:3, gap:null, me1:false, leader:null, sayLeader:false,
-  leaderKey:'ldbest', taunt:null, rivals:[], doRivals:true, pits:[], blue:false, finish:null, ...o});
+  leaderKey:'ldbest', taunt:null, rivals:[], doRivals:true, blue:false, finish:null, ...o});
 const line = (s: Say, x: LapInfo): string => seqText(lapSeq(s, x).flat());
 describe('фраза на круге', () => {
   it('как раньше: время ×N, позиция', () => {
@@ -204,11 +204,11 @@ describe('фраза на круге', () => {
     expect(line(say({rep:1, sayPos:false, lapAs:'pb'}), x)).toBe('');
     expect(line(say({rep:1, sayPos:false, lapAs:'pb'}), L({pb:true}))).toBe('одна, ноль четыре, тридцать два. Твой лучший круг!');
   });
-  it('порядок: время, приколдес, рекорд, позиция, финиш, лидер-отставание, синий, соперники, боксы, лидер', () => {
+  it('порядок: время, приколдес, рекорд, позиция, финиш, лидер-отставание, синий, соперники, лидер', () => {
     const s = say({rep:1, sayGap:true});
-    const x = L({pb:true, taunt:['report1', '.'], finish:'min1', gap:1500, blue:true, rivals:[R()], pits:[['bhdpit', '.']], sayLeader:true, leader:63000});
+    const x = L({pb:true, taunt:['report1', '.'], finish:'min1', gap:1500, blue:true, rivals:[R()], sayLeader:true, leader:63000});
     expect(line(s, x)).toBe('одна, ноль четыре, тридцать два. Я запишу в свой отчёт твои результаты. Твой лучший круг! Позиция три. Осталась минута. '
-      + 'До лидера, один, пятьдесят. Сзади лидер, пропусти. Впереди, ноль, восемьдесят. Задний в боксах. Лучший круг лидера: одна, ноль три, ноль ноль.');
+      + 'До лидера, один, пятьдесят. Сзади лидер, пропусти. Впереди, ноль, восемьдесят. Лучший круг лидера: одна, ноль три, ноль ноль.');
   });
   it('соперники — только на нужном круге; лидер и «ты лидер»', () => {
     expect(line(say({rep:1, sayPos:false}), L({rivals:[R()], doRivals:false}))).toBe('одна, ноль четыре, тридцать два.');

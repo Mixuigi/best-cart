@@ -129,9 +129,9 @@ describe('режимы: заезд', () => {
     expect(h.slice(4)).toEqual(['n1', 'lap1', 'f1', 'z5', 'n25', 'pos', 'n5', 'n2', 'lap2', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
   });
 
-  it('дуэль: карт из списка и боксы', async () => {
+  it('дуэль: карт из списка', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}], pits: true}}}}, {clips: false, tts: []});
+    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}]}}}}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     expect(log().join('\n')).toContain('Карт два впереди, пять, десять. Карт два, круг, одна, ноль четыре, шестьдесят пять.');

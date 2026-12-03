@@ -27,7 +27,7 @@ const save = (): void => saveCfg(cfg);
 interface Lap {
   cid: string; epoch: number; taunt: string | null; run: string; n: number | null; lt: number; pos: number | null;
   gap: number | null; best: number | null; pb: boolean; leader: number | null; me1: boolean; sayLeader: boolean; at: number;
-  prevBest: number | null; rivals: Rival[]; doRivals: boolean; pits: string[][]; blue: boolean; finish: FinishCue | null;
+  prevBest: number | null; rivals: Rival[]; doRivals: boolean; blue: boolean; finish: FinishCue | null;
 }
 let running = false, last: Lap | null = null;
 const laps: Lap[] = [];
@@ -314,7 +314,7 @@ const KC = {
   ws: null as WebSocket | null, status: 'off' as Status, comp: {} as Record<string, Comp>, primed: false, rs: {} as RunState, epoch: 0,
   saidLeader: null as SaidLeader | null, guid: null as Val, seenFor: null as string | null, run: '', raceName: '', runName: '', flag: null as Val,
   lostAt: 0, saidLost: false, timer: {} as Record<string, ReturnType<typeof setTimeout>>,
-  hist: newHist(), pitQ: [] as string[][], finSaid: new Set<string>(), kSaid: {} as Record<string, string>,
+  hist: newHist(), finSaid: new Set<string>(), kSaid: {} as Record<string, string>,
   open(): void {
     if(Sim.on || this.ws && this.ws.readyState <= 1) return;
     let ws: WebSocket; try{ ws = new WebSocket(KC_WS); }catch{ return; }
@@ -376,20 +376,11 @@ const KC = {
       if(isFinite(g)) (this.hist.diff[cid] ??= {})[n] = g;
       if(lapped) (this.hist.at[cid] ??= {})[n] = Date.now();
     }
-    if(this.primed && d[F.STATE] === 6 && prev[F.STATE] !== 6) this.pit(cid, c);
     if(!this.primed || !isMe(c)) return;
     if(!(F.LAPS in d && d[F.LAPS] !== prev[F.LAPS]) && !(F.LAST1 in d && d[F.LAST1] !== prev[F.LAST1])) return;
     // поля круга, позиции и лидера могут прийти разными диффами — ждём, пока всё доедет
     clearTimeout(this.timer[cid]);
     this.timer[cid] = setTimeout(() => this.lap(cid), 700);
-  },
-  // соперник заехал в боксы: скажем на своём следующем круге — если он в списке или едет прямо впереди/позади
-  pit(cid: string, c: Comp): void {
-    const s = sayOf(cfg), me = Object.entries(this.comp).find(([, x]) => isMe(x));
-    if(!s.pits || !me || me[0] === cid) return;
-    const k = s.karts.find(k => sameKart(str(c[F.NUM]), k.num)), d = num(c[F.POS]) - num(me[1][F.POS]);
-    const who = k ? ['kart', ...kartKeys(k.num), ',', 'pit', '.'] : d === -1 ? ['ahdpit', '.'] : d === 1 ? ['bhdpit', '.'] : null;
-    if(who) this.pitQ.push(who);
   },
   rivals(cid: string, s: Say): Rival[] {
     const c = this.comp[cid], pos = num(c?.[F.POS]), out: Rival[] = [], ents = Object.entries(this.comp);
@@ -447,7 +438,7 @@ const KC = {
       leader:j.leader, me1:j.me1, sayLeader: s.leaderWhen !== 'new' || j.fresh, at: Date.now(),
       prevBest: same ? last?.best ?? null : null,
       rivals: this.rivals(cid, s), doRivals: s.every <= 1 || n == null || n % s.every === 0,
-      pits: this.pitQ.splice(0), blue: this.blue(cid, n, s), finish: this.finish(s)});
+      blue: this.blue(cid, n, s), finish: this.finish(s)});
   },
   finish(s: Say): FinishCue | null {
     const f = s.finish ? finishCue(this.rs, Date.now()) : null, key = str(this.guid || this.run) + '|' + f;
@@ -460,7 +451,7 @@ function pushLap(lap: Lap): void {
   last = lap; laps.unshift(lap); if(laps.length > 60) laps.pop();
   announce(lap); Keep.meta(); ui();
 }
-function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null, pits:[], blue:false, finish:null}); else Voice.say(['nolaps', '.']); }
+function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null, blue:false, finish:null}); else Voice.say(['nolaps', '.']); }
 window.repeatLast = repeatLast;   // зовёт Android-приложение по кнопке наушников
 
 /* ---------- Симулятор: фейковый заезд через настоящий разбор KC (json → diff → lap → Streak → announce) ---------- */

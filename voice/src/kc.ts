@@ -1,5 +1,5 @@
 /* Протокол Kart Chrono (тот же, что в пит-радаре): WebSocket, JSON-снимок + диффы. */
-export const F = {POS:1, NUM:3, NAME:4, STATE:5, BEST:6, LAST1:10, LAPS:13, DIFF:14, TEAM:26, RACE_TIME:100, TIME_TO_GO:101, TOTAL_LAPS:102, LAPS_TO_GO:103, RUN_NAME:104, RACE_NAME:105, FLAG:106, FINISH_TYPE:108, RUN_GUID:111} as const;
+export const F = {POS:1, NUM:3, NAME:4, BEST:6, LAST1:10, LAPS:13, DIFF:14, TEAM:26, RACE_TIME:100, TIME_TO_GO:101, TOTAL_LAPS:102, LAPS_TO_GO:103, RUN_NAME:104, RACE_NAME:105, FLAG:106, FINISH_TYPE:108, RUN_GUID:111} as const;
 export const KC_WS = 'wss://kartchrono.com:9180';
 
 export type Val = string | number | null | undefined;

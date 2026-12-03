@@ -19,7 +19,7 @@ export const PHR: Readonly<Record<string, string>> = {leader:'Лидер:', ldbe
   back:'Связь вернулась.', watch:'Слежу за картом', seen:'Вижу карт', gap:'До лидера', lap1:'круг', lap2:'круга', lap5:'кругов', nolaps:'Кругов пока нет.', setnum:'Укажи номер карта.'};
 // Фразы режимов: необязательные фрагменты — пока у голоса их нет, часть фразы с ними молчит целиком
 export const MODE_PHR: Readonly<Record<string, string>> = {ahd:'Впереди', bhd:'Сзади', kart:'Карт', catch:'Догоняешь', drop:'Отстаёшь', catchin:'Догонишь через',
-  away:'Отрываешься', chased:'Тебя догоняют', pit:'в боксах', ahdpit:'Передний в боксах.', bhdpit:'Задний в боксах.', blue:'Сзади лидер, пропусти.', lastlap:'Последний круг!',
+  away:'Отрываешься', chased:'Тебя догоняют', blue:'Сзади лидер, пропусти.', lastlap:'Последний круг!',
   min5:'Осталось пять минут.', min1:'Осталась минута.', plus:'плюс', kfast:'быстрее на', kslow:'медленнее на'};
 export const MODE_CLIPS: readonly string[] = Object.keys(MODE_PHR);
 export const HI: Readonly<Record<string, string>> = {hi_svetlana:'Привет, я Света! Буду подсказывать тебе на трассе.', hi_dmitry:'Привет, я Дима! Сегодня я считаю твои круги.', hi_radio:'Здарова! Меня вынудили помочь тебе на трассе.',

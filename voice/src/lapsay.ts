@@ -65,7 +65,7 @@ export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
 export interface LapInfo {
   n: number | null; lt: number; pb: boolean; prevBest: number | null; pos: number | null; gap: number | null;
   me1: boolean; leader: number | null; sayLeader: boolean; leaderKey: string; taunt: Readonly<Seq> | null;
-  rivals: readonly Rival[]; doRivals: boolean; pits: ReadonlyArray<readonly string[]>; blue: boolean; finish: FinishCue | null;
+  rivals: readonly Rival[]; doRivals: boolean; blue: boolean; finish: FinishCue | null;
 }
 // Фраза кусками: приложение выкидывает кусок, если для него у голоса ещё нет фрагмента
 export function lapSeq(s: Readonly<Say>, x: LapInfo): Seq[] {
@@ -85,7 +85,6 @@ export function lapSeq(s: Readonly<Say>, x: LapInfo): Seq[] {
   if(s.sayGap && x.pos !== 1 && x.gap != null){ const g = gapKeys(x.gap); if(g.length) parts.push(g); }
   if(x.blue) parts.push(['blue', '.']);
   if(x.doRivals) for(const r of x.rivals){ const k = rivalKeys(r, s); if(k.length) parts.push(k); }
-  for(const p of x.pits) parts.push([...p]);
   if(x.sayLeader && s.leaderMode !== 'off'){
     if(x.me1) parts.push(['youlead', '.']);
     else if(x.leader != null && x.leader > 0) parts.push([x.leaderKey, ',', ...lapKeys(x.leader), '.']);
