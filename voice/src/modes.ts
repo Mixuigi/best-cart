@@ -21,7 +21,9 @@ const OFF = {sayPos:false, sayGap:false, leaderMode:'off', ahead:'off', behind:'
 export const PRESETS: Readonly<Record<string, {name: string; say: Readonly<Say>}>> = {
   train: {name:'Тренировка', say:{...DEF_SAY, ...OFF, rep:1, lapAs:'both', finish:true}},
   quali: {name:'Квалификация', say:{...DEF_SAY, rep:1, gapBy:'best', sayGap:true, ahead:'gap', finish:true}},
-  race:  {name:'Гонка', say:{...DEF_SAY, ...OFF, rep:1, sayPos:true, ahead:'gap', behind:'gap', trend:true, overtake:true, pits:true, blue:true, finish:true}},
+  // форматы SWS (Sodi World Series): спринт — короткий заезд без пит-стопов, Iron Kart — долгий одиночный, соперники реже, отставание от лидера
+  race:  {name:'Sprint race', say:{...DEF_SAY, ...OFF, rep:1, lapNum:true, sayPos:true, ahead:'gap', behind:'gap', trend:true, overtake:true, blue:true, finish:true}},
+  iron:  {name:'Iron kart', say:{...DEF_SAY, ...OFF, rep:1, lapNum:true, sayPos:true, sayGap:true, ahead:'gap', behind:'gap', trend:true, every:2, overtake:true, pits:true, blue:true, finish:true}},
   duel:  {name:'Дуэль', say:{...DEF_SAY, ...OFF, rep:1, trend:true, overtake:true, finish:true}},
   quiet: {name:'Тихий', say:{...DEF_SAY, ...OFF, rep:1, lapAs:'pb', overtake:true, finish:true}},
 };
@@ -56,7 +58,7 @@ export function normModes(raw: unknown): Record<string, ModeRec> {
   const out: Record<string, ModeRec> = {};
   if(!raw || typeof raw !== 'object') return out;
   for(const [id, m] of Object.entries(raw)){
-    if(!m || typeof m !== 'object' || !/^(u\d+|train|quali|race|duel|quiet)$/.test(id)) continue;
+    if(!m || typeof m !== 'object' || !/^(u\d+|train|quali|race|iron|duel|quiet)$/.test(id)) continue;
     const p = PRESETS[id], name = 'name' in m && typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 30) : p?.name ?? 'Мой режим';
     out[id] = {name, say: normSay('say' in m ? m.say : null, p?.say ?? DEF_SAY)};
   }

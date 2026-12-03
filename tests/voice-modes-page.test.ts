@@ -14,7 +14,7 @@ describe('режимы: экран', () => {
   it('без режима правки идут в поля как раньше; готовый показывает свои настройки', async () => {
     await boot({ahead: 'off'}, {});
     expect(sel('#mode').value).toBe('');
-    expect([...sel('#mode').options].map(o => o.textContent)).toEqual(['Без режима', 'Тренировка', 'Квалификация', 'Гонка', 'Дуэль', 'Тихий']);
+    expect([...sel('#mode').options].map(o => o.textContent)).toEqual(['Без режима', 'Тренировка', 'Квалификация', 'Sprint race', 'Iron kart', 'Дуэль', 'Тихий']);
     expect($('#modeHint').textContent).toContain('как раньше');
     expect($('#modeReset').hidden).toBe(true);
     expect($('#modeDel').hidden).toBe(true);
@@ -111,7 +111,7 @@ describe('режимы: заезд', () => {
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     const l = log().join('\n');
-    expect(l).toContain('«одна, ноль пять, двадцать пять. Позиция пять. Впереди, один, семьдесят. Позади, один, семьдесят.»');
+    expect(l).toContain('«один круг. одна, ноль пять, двадцать пять. Позиция пять. Впереди, один, семьдесят. Позади, один, семьдесят.»');
     expect(l).toContain('Обгон! Позиция четыре. Впереди, один, семьдесят. Догоняешь, один, семьдесят. Догонишь через один круг. Позади, один, семьдесят.');
     expect(l.split('Догоняешь')).toHaveLength(2);        // только после обгона: новый передний был на 3.40 впереди
   });
@@ -124,7 +124,7 @@ describe('режимы: заезд', () => {
     const h = heard();
     expect(h).not.toContain('ahd');
     expect(h).not.toContain('ovt');
-    expect(h.slice(4)).toEqual(['f1', 'z5', 'n25', 'pos', 'n5', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
+    expect(h.slice(4)).toEqual(['n1', 'lap1', 'f1', 'z5', 'n25', 'pos', 'n5', 'n2', 'lap2', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
   });
 
   it('дуэль: карт из списка и боксы', async () => {

@@ -36,8 +36,9 @@ describe('normSay', () => {
 
 describe('режимы', () => {
   it('готовые: тренировка, квалификация, гонка, дуэль, тихий', () => {
-    expect(Object.values(PRESETS).map(p => p.name)).toEqual(['Тренировка', 'Квалификация', 'Гонка', 'Дуэль', 'Тихий']);
-    expect(PRESETS['race']?.say).toMatchObject({ahead:'gap', behind:'gap', trend:true, overtake:true, pits:true, blue:true, finish:true, leaderMode:'off'});
+    expect(Object.values(PRESETS).map(p => p.name)).toEqual(['Тренировка', 'Квалификация', 'Sprint race', 'Iron kart', 'Дуэль', 'Тихий']);
+    expect(PRESETS['race']?.say).toMatchObject({lapNum:true, ahead:'gap', behind:'gap', trend:true, overtake:true, pits:false, blue:true, finish:true, leaderMode:'off'});
+    expect(PRESETS['iron']?.say).toMatchObject({lapNum:true, sayGap:true, every:2, pits:true});
     expect(PRESETS['quali']?.say).toMatchObject({gapBy:'best', sayGap:true, ahead:'gap'});
     expect(PRESETS['quiet']?.say).toMatchObject({lapAs:'pb', sayPos:false, overtake:true, finish:true});
     expect(PRESETS['train']?.say).toMatchObject({lapAs:'both', sayPos:false, leaderMode:'off'});
@@ -55,8 +56,8 @@ describe('режимы', () => {
   });
   it('имена и порядок', () => {
     const m = normModes({u5:{name:'Свой'}, race:{name:'X'}});
-    expect(modeIds(m)).toEqual(['train', 'quali', 'race', 'duel', 'quiet', 'u5']);
-    expect(modeName(m, 'race')).toBe('Гонка');
+    expect(modeIds(m)).toEqual(['train', 'quali', 'race', 'iron', 'duel', 'quiet', 'u5']);
+    expect(modeName(m, 'race')).toBe('Sprint race');
     expect(modeName(m, 'u5')).toBe('Свой');
     expect(modeName(m, '')).toBe('Без режима');
   });
