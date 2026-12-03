@@ -1,5 +1,5 @@
 /* Протокол Kart Chrono (тот же, что в пит-радаре): WebSocket, JSON-снимок + диффы. */
-export const F = {POS:1, NUM:3, NAME:4, BEST:6, LAST1:10, LAPS:13, DIFF:14, TEAM:26, RACE_TIME:100, TIME_TO_GO:101, TOTAL_LAPS:102, LAPS_TO_GO:103, RUN_NAME:104, RACE_NAME:105, FLAG:106, FINISH_TYPE:108, RUN_GUID:111} as const;
+export const F = {POS:1, NUM:3, NAME:4, STATE:5, BEST:6, LAST1:10, LAPS:13, DIFF:14, TEAM:26, RACE_TIME:100, TIME_TO_GO:101, TOTAL_LAPS:102, LAPS_TO_GO:103, RUN_NAME:104, RACE_NAME:105, FLAG:106, FINISH_TYPE:108, RUN_GUID:111} as const;
 export const KC_WS = 'wss://kartchrono.com:9180';
 
 export type Val = string | number | null | undefined;
@@ -46,4 +46,18 @@ export function runClock(r: RunState, dt: number, fmtClock: (s: number) => strin
   if(ft === 'extraLaps' && ltg != null) return ['осталось кругов', String(ltg)];
   if(rt != null) return ['прошло', fmtClock(num(rt) + dt)];
   return null;
+}
+
+// Предупреждение о финише на круге длиной lt (мс): последний круг, последняя минута, осталось 5 минут
+export type FinishCue = 'lastlap' | 'min1' | 'min5';
+export function finishCue(r: RunState, now: number, lt: number): FinishCue | null {
+  const ft = r[F.FINISH_TYPE];
+  if(ft === 'finishByTime' && r[F.TIME_TO_GO] != null){
+    const t = num(r[F.TIME_TO_GO]) - (r.at ? (now - r.at) / 1000 : 0);
+    if(!(t > 0)) return null;
+    if(t * 1000 <= lt) return 'lastlap';
+    if(t <= 60) return 'min1';
+    return t > 240 && t <= 300 ? 'min5' : null;   // только на круге сразу после отметки, а не «пять минут», когда осталось три
+  }
+  return (ft === 'finishByLaps' || ft === 'extraLaps') && num(r[F.LAPS_TO_GO]) === 1 ? 'lastlap' : null;
 }

@@ -3,9 +3,12 @@
 // Страница целиком, сценарии заезда: фейковый WebAudio, фрагменты озвучки берутся с диска.
 // Заезд гонит встроенный симулятор: json → diff → lap → Streak → announce.
 import {describe, expect, it, vi} from 'vitest';
+import {MODE_CLIPS} from '../voice/src/text.js';
 import {$, FakeWS, boot, heard, hooks, log, missing, played, sockets} from './page-env.js';
 
 hooks();
+// фразы режимов пока не записаны — необязательные, их отсутствие не ошибка
+const notMode = (u: string): boolean => !MODE_CLIPS.some(k => u.endsWith('/' + k + '.mp3'));
 
 describe('Голос круга: заезд', () => {
   it('озвучка круга: время ×2, позиция, лидер; личный рекорд; повтор с наушников', async () => {
@@ -130,7 +133,7 @@ describe('Голос круга: заезд', () => {
 
   it('GLaDOS: все фрагменты на месте, приколдес на 5-м круге на 13-м месте', async () => {
     await boot({num: '7', voice: 'nn:glados', simPlan: '13*6'}, {store: {'lapvoice.glados': '1'}});
-    expect(missing).toEqual([]);
+    expect(missing.filter(notMode)).toEqual([]);
     expect($('#bgHint').textContent).toBe('');           // голос загружен, системный не нужен
     expect($('#tauntRow').hidden).toBe(false);
     $('#test').click();
@@ -140,7 +143,7 @@ describe('Голос круга: заезд', () => {
     expect(l[0]).toBe('Симуляция без голоса: смотри текст ниже.');
     const laps = l.filter(x => x.startsWith('круг '));
     expect(laps).toHaveLength(6);
-    expect(laps[0]).toMatch(/^круг 1 · P13 · 1:0\d\.\d\d · серии: report 1\/5«(одна, ноль \S+, [^.]+\. ?){2}»$/);
+    expect(laps[0]).toMatch(/^круг 1 · P13 · 1:0\d\.\d\d · серии: report 1\/5«(одна, ноль \S+, [^.]+\. ?){2}Позиция тринадцать\. Лучший круг лидера: [^»]+»$/);   // в логе — фраза целиком
     expect(laps[3]).not.toContain('приколдес');
     expect(laps[4]).toContain('серии: report 5/5 · приколдес «report»');
     expect(laps[4]).toContain('… Я запишу в свой отчёт твои результаты. … Их никто не увидит.');
@@ -151,7 +154,7 @@ describe('Голос круга: заезд', () => {
 
   it('Светик: приколдес молчит, связь и переподключение не рвут серию', async () => {
     await boot({num: '3', voice: 'nn:svetlana', simPlan: '9*2 r 9*2 x 9*5'});
-    expect(missing).toEqual([]);
+    expect(missing.filter(notMode)).toEqual([]);
     expect($('#tauntRow').hidden).toBe(true);
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);

@@ -17,6 +17,11 @@ export function words(n: number, fem = false): string {
 
 export const PHR: Readonly<Record<string, string>> = {leader:'Лидер:', ldbest:'Лучший круг лидера:', ldlast:'Последний круг лидера:', runbest:'Лучший круг заезда:', mybest:'Твой лучший круг!', report1:'Я запишу в свой отчёт твои результаты.', report2:'Их никто не увидит.', pos:'Позиция', best:'Лучший!', youlead:'Ты лидер!', lost:'Нет связи с таймингом.',
   back:'Связь с таймингом есть.', watch:'Слежу за картом', seen:'Вижу карт', gap:'Отставание', lap1:'круг', lap2:'круга', lap5:'кругов', nolaps:'Кругов пока нет.', setnum:'Укажи номер карта.'};
+// Фразы режимов: необязательные фрагменты — пока у голоса их нет, часть фразы с ними молчит целиком
+export const MODE_PHR: Readonly<Record<string, string>> = {ahd:'Впереди', bhd:'Позади', kart:'Карт', catch:'Догоняешь', drop:'Отстаёшь', catchin:'Догонишь через',
+  away:'Отрываешься', chased:'Тебя догоняют', ovt:'Обгон!', ovtd:'Тебя обогнали.', pit:'в боксах', blue:'Лидер догоняет на круг.', lastlap:'Последний круг!',
+  min5:'Осталось пять минут.', min1:'Последняя минута.', plus:'плюс'};
+export const MODE_CLIPS: readonly string[] = Object.keys(MODE_PHR);
 export const HI: Readonly<Record<string, string>> = {hi_svetlana:'Привет! Я Света, и сегодня я твой мэнеджер.', hi_dmitry:'Здравствуй! Я Дима, и сегодня я твой мэнэджер.', hi_radio:'Здарова! Меня вынудили помочь тебе на трассе.',
   hi_glados1:'Голосовой модуль активирован. Начинаем испытание. Постарайся не разочаровать меня сразу.', hi_glados2:'Привет. Я буду считать твои круги. Все. Даже медленные. Особенно медленные.',
   hi_glados3:'Хронометраж готов. Испытуемый — условно готов.', hi_glados4:'Ты выбрал меня. Разумное решение. Первое за сегодня.'};
@@ -60,7 +65,7 @@ export const isTimeKey = (k: string): boolean => /^([nz]\d+|f[12])$/.test(k);
 export const CLIP_KEYS: readonly string[] = [...Array(100).keys()].map(i => 'n' + i).concat([...Array(10).keys()].map(i => 'z' + i), ['f1','f2'], Object.keys(PHR));
 
 export function keyText(k: string): string {
-  const t = PHR[k] ?? HI[k] ?? GL[k] ?? LETTER[k];
+  const t = PHR[k] ?? MODE_PHR[k] ?? HI[k] ?? GL[k] ?? LETTER[k];
   if(t) return t;
   if(k === 'f1') return 'одна'; if(k === 'f2') return 'две';
   return k[0] === 'z' ? 'ноль ' + U[+k.slice(1)] : words(+k.slice(1));
@@ -73,14 +78,18 @@ export function lapKeys(ms: number): string[] {   // 64326 → «одна, но�
   return (m ? [m === 1 ? 'f1' : m === 2 ? 'f2' : numKey(m) || 'n0', ',', pairKey(s)] : ['n' + s]).concat([',', pairKey(h)]);
 }
 // Поле 14 (DIFF) как на табло Kart Chrono: >0 — отставание в мс, от -9999 до -1 — отставание в кругах
-export function gapKeys(g: number): string[] {
-  if(g > 0) return ['gap', ',', ...lapKeys(g), '.'];
-  if(g < 0 && g > -10000){
-    const n = -g, m = n % 100, k = m % 10, nk = numKey(n);
-    const w = m >= 11 && m <= 14 ? 'lap5' : k === 1 ? 'lap1' : k >= 2 && k <= 4 ? 'lap2' : 'lap5';
-    return nk ? ['gap', ',', nk, w, '.'] : [];
-  }
+export function gapVal(g: number): string[] {
+  if(g > 0) return lapKeys(g);
+  if(g < 0 && g > -10000){ const n = -g, nk = numKey(n); return nk ? [nk, lapWord(n)] : []; }
   return [];
+}
+export function lapWord(n: number): string {   // 1 круг, 2 круга, 5 кругов
+  const m = n % 100, k = m % 10;
+  return m >= 11 && m <= 14 ? 'lap5' : k === 1 ? 'lap1' : k >= 2 && k <= 4 ? 'lap2' : 'lap5';
+}
+export function gapKeys(g: number): string[] {
+  const v = gapVal(g);
+  return v.length ? ['gap', ',', ...v, '.'] : [];
 }
 export function fmt(ms: number | null | undefined): string {
   if(!(ms != null && ms > 0)) return '—';

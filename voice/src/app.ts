@@ -1,10 +1,12 @@
 /* Голос круга — озвучка времени круга своего карта по live-таймингу Kart Chrono (index.html, его грузит и APK).
    Вкладки Заезд · Табло · Настройки или одна страница, темы, секретная GLaDOS. */
-import {CLIP_KEYS, LETTER_CLIPS, isTimeKey, cleanKart, esc, fmt, fmtClock, fmtGap, gapKeys, kartKeys, lapKeys, normKart, numKey, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
+import {CLIP_KEYS, LETTER_CLIPS, MODE_CLIPS, isTimeKey, cleanKart, esc, fmt, fmtClock, fmtGap, kartKeys, lapKeys, normKart, pick, sameKart, seqLines, seqText, type Seq} from './text.js';
 import {STAYKI, searchTracks, trackName} from './tracks.js';
 import {Streak, STREAKS} from './streak.js';
-import {loadCfg, normCfg, saveCfg, type BoolKey, type Cfg} from './cfg.js';
-import {F, KC_WS, isMsg, judgeLeader, num, runClock, str, type Comp, type Msg, type RunState, type SaidLeader, type Val} from './kc.js';
+import {loadCfg, normCfg, saveCfg, sayOf, type BoolKey, type Cfg} from './cfg.js';
+import {F, KC_WS, finishCue, isMsg, judgeLeader, num, runClock, str, type Comp, type FinishCue, type Msg, type RunState, type SaidLeader, type Val} from './kc.js';
+import {PRESETS, SAY_BOOLS, modeIds, modeName, normSay, sameSay, type Say} from './modes.js';
+import {bestGap, lapSeq, newHist, trackGap, type Rival} from './lapsay.js';
 import {parsePlan, type PlanStep} from './plan.js';
 import {VOICES, type VoiceDef} from './voices.js';
 import {stretch} from './stretch.js';
@@ -25,6 +27,7 @@ const save = (): void => saveCfg(cfg);
 interface Lap {
   cid: string; epoch: number; taunt: string | null; run: string; n: number | null; lt: number; pos: number | null;
   gap: number | null; best: number | null; pb: boolean; leader: number | null; me1: boolean; sayLeader: boolean; at: number;
+  prevPos: number | null; prevBest: number | null; rivals: Rival[]; doRivals: boolean; pits: string[][]; blue: boolean; finish: FinishCue | null;
 }
 let running = false, last: Lap | null = null;
 const laps: Lap[] = [];
@@ -49,7 +52,7 @@ const Clips = {                              // нейроголос: заран
     if(this.name !== name){ this.buf = {}; this.fast.clear(); }
     this.name = name; this.ready = false; this.loading = true; this.errs = []; this.miss.clear();
     const own = Object.values(VOICES).filter(v => v.clips === name);
-    const opt = [...own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? [])]), ...LETTER_CLIPS];   // необязательные: нет файла — не ошибка
+    const opt = [...own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? [])]), ...LETTER_CLIPS, ...MODE_CLIPS];   // необязательные: нет файла — не ошибка
     const hi = own.flatMap(v => [...(v.unlock ?? []), ...(v.back ?? []), ...(v.hi ?? []), ...(v.start ?? [])]);   // свои фразы голоса первыми — приветствие ждут сразу после выбора
     const ctx = this.audio(), buf = this.buf, todo = [...new Set([...hi, ...CLIP_KEYS, ...opt])].filter(k => !buf[k]);
     let next = 0;
@@ -253,19 +256,13 @@ function tauntOff(): string {
 }
 
 const LEADER_KEY = {p1best:'ldbest', p1last:'ldlast', best:'runbest', off:'leader'} as const;
+const MODE_SET = new Set(MODE_CLIPS);
 function announce(lap: Lap): void {
-  const t = lapKeys(lap.lt), seq: Seq = [];
-  for(let i = 0; i < cfg.rep; i++) seq.push(...t, '.');
-  const r = !tauntOff() && STREAKS.find(r => r.id === lap.taunt);
-  if(r) seq.push(...r.say);
+  const s = sayOf(cfg), r = !tauntOff() && STREAKS.find(r => r.id === lap.taunt);
+  const parts = lapSeq(s, {...lap, leaderKey: LEADER_KEY[s.leaderMode], taunt: r ? r.say : null});
+  // фраз режимов голос ещё не записал — такой кусок молчит целиком, а не обрывком «…ноль, восемьдесят»
+  const seq = parts.filter(p => !Voice.neural() || p.every(k => typeof k !== 'string' || !MODE_SET.has(k) || !!Clips.buf[k])).flat();
   if(Sim.on){ Sim.said(lap, seq); if(Sim.mute) return; }
-  if(cfg.sayPb && lap.pb) seq.push('mybest', '.');
-  const pk = lap.pos != null ? numKey(lap.pos) : null;
-  if(cfg.sayPos && pk && lap.pos != null && lap.pos > 0) seq.push('pos', pk, '.');
-  if(cfg.sayGap && lap.pos !== 1 && lap.gap != null) seq.push(...gapKeys(lap.gap));
-  if(!lap.sayLeader || cfg.leaderMode === 'off'){ /* лидера не называем */ }
-  else if(lap.me1) seq.push('youlead', '.');
-  else if(lap.leader != null && lap.leader > 0) seq.push(LEADER_KEY[cfg.leaderMode], ',', ...lapKeys(lap.leader), '.');
   Voice.say(seq);
 }
 
@@ -317,6 +314,7 @@ const KC = {
   ws: null as WebSocket | null, status: 'off' as Status, comp: {} as Record<string, Comp>, primed: false, rs: {} as RunState, epoch: 0,
   saidLeader: null as SaidLeader | null, guid: null as Val, seenFor: null as string | null, run: '', raceName: '', runName: '', flag: null as Val,
   lostAt: 0, saidLost: false, timer: {} as Record<string, ReturnType<typeof setTimeout>>,
+  hist: newHist(), pitQ: [] as string[][], finSaid: new Set<string>(),
   open(): void {
     if(Sim.on || this.ws && this.ws.readyState <= 1) return;
     let ws: WebSocket; try{ ws = new WebSocket(KC_WS); }catch{ return; }
@@ -351,7 +349,7 @@ const KC = {
   close(): void { const ws = this.ws; this.ws = null; if(ws) try{ ws.close(); }catch{ /* уже закрыт */ } this.status = 'off'; },
   json(m: Msg): void {
     this.status = 'on';
-    if(m.command === 'clear'){ this.comp = {}; this.primed = false; this.epoch++; }
+    if(m.command === 'clear'){ this.comp = {}; this.primed = false; this.epoch++; this.hist = newHist(); }
     if(m[F.RUN_GUID] != null) this.guid = m[F.RUN_GUID];
     if(m[F.RACE_NAME] != null) this.raceName = str(m[F.RACE_NAME]);
     if(m[F.RUN_NAME] != null) this.runName = str(m[F.RUN_NAME]);
@@ -372,25 +370,74 @@ const KC = {
   },
   diff(cid: string, d: Comp): void {
     const prev = this.comp[cid] ?? {}, c = this.comp[cid] = {...prev, ...d};
+    const n = num(c[F.LAPS]), lapped = F.LAPS in d && d[F.LAPS] !== prev[F.LAPS];
+    if(n > 0 && (lapped || F.DIFF in d)){            // для разрывов до соперников
+      const g = c[F.POS] === 1 ? 0 : num(c[F.DIFF]);
+      if(isFinite(g)) (this.hist.diff[cid] ??= {})[n] = g;
+      if(lapped) (this.hist.at[cid] ??= {})[n] = Date.now();
+    }
+    if(this.primed && d[F.STATE] === 6 && prev[F.STATE] !== 6) this.pit(cid, c);
     if(!this.primed || !isMe(c)) return;
     if(!(F.LAPS in d && d[F.LAPS] !== prev[F.LAPS]) && !(F.LAST1 in d && d[F.LAST1] !== prev[F.LAST1])) return;
     // поля круга, позиции и лидера могут прийти разными диффами — ждём, пока всё доедет
     clearTimeout(this.timer[cid]);
     this.timer[cid] = setTimeout(() => this.lap(cid), 700);
   },
+  // соперник заехал в боксы: скажем на своём следующем круге — если он в списке или едет прямо впереди/позади
+  pit(cid: string, c: Comp): void {
+    const s = sayOf(cfg), me = Object.entries(this.comp).find(([, x]) => isMe(x));
+    if(!s.pits || !me || me[0] === cid) return;
+    const k = s.karts.find(k => sameKart(str(c[F.NUM]), k.num)), d = num(c[F.POS]) - num(me[1][F.POS]);
+    const who = k ? ['kart', ...kartKeys(k.num)] : d === -1 ? ['ahd'] : d === 1 ? ['bhd'] : null;
+    if(who) this.pitQ.push(who);
+  },
+  rivals(cid: string, s: Say): Rival[] {
+    const c = this.comp[cid], pos = num(c?.[F.POS]), out: Rival[] = [], ents = Object.entries(this.comp);
+    const add = (oc: string, lead: string[], kart: boolean, what: Rival['what']): void => {
+      const o = this.comp[oc], op = num(o?.[F.POS]); if(!o || !(op > 0) || !(pos > 0) || op === pos) return;
+      const side = op < pos ? 'ahead' : 'behind', [a, b] = side === 'ahead' ? [oc, cid] : [cid, oc];
+      const best = s.gapBy === 'best';
+      out.push({lead, kart, side, what, lt: numOrNull(o[F.LAST1]),
+        gap: best ? bestGap(this.comp, a, b) : trackGap(this.hist, this.comp, a, b), prev: best ? null : trackGap(this.hist, this.comp, a, b, 1)});
+    };
+    const at = (p: number): string | undefined => ents.find(([, x]) => num(x[F.POS]) === p)?.[0];
+    const ah = at(pos - 1), bh = at(pos + 1);
+    if(s.ahead !== 'off' && ah) add(ah, ['ahd'], false, s.ahead);
+    if(s.behind !== 'off' && bh) add(bh, ['bhd'], false, s.behind);
+    for(const k of s.karts){ const e = ents.find(([oc, x]) => oc !== cid && sameKart(str(x[F.NUM]), k.num)); if(e) add(e[0], ['kart', ...kartKeys(k.num)], true, k.what); }
+    return out;
+  },
+  // лидер вот-вот обгонит на круг: он пересечёт линию меньше чем через 3 с после нас (в гонке позади нас на трассе может быть только он)
+  blue(cid: string, n: number | null, s: Say): boolean {
+    const L = Object.entries(this.comp).find(([, x]) => x[F.POS] === 1);
+    if(!s.blue || s.gapBy !== 'track' || !L || L[0] === cid || n == null) return false;
+    const tL = this.hist.at[L[0]]?.[num(L[1][F.LAPS])], tMe = this.hist.at[cid]?.[n] ?? Date.now(), lt = num(L[1][F.LAST1]);
+    if(tL == null || !(lt > 0)) return false;
+    const dt = tL + lt - tMe;
+    return dt > 0 && dt < 3000;
+  },
   lap(cid: string): void {
     const c = this.comp[cid]; if(!c) return;
     const lt = num(c[F.LAST1]), n = numOrNull(c[F.LAPS]);
     if(!(lt > 0)) return;
     if(last && last.cid === cid && last.epoch === this.epoch && (n != null ? last.n != null && n <= last.n : lt === last.lt)) return;
-    const j = judgeLeader(this.comp, cid, cfg.leaderMode, this.saidLeader, this.epoch);
+    const s = sayOf(cfg), same = !!last && last.cid === cid && last.run === this.run;
+    const j = judgeLeader(this.comp, cid, s.leaderMode, this.saidLeader, this.epoch);
     if(j.fresh) this.saidLeader = {epoch:this.epoch, lid:j.lid, val:j.raw};
     // серии считаются по заезду, а не по epoch: переподключение посреди гонки их не сбрасывает
     const pos = numOrNull(c[F.POS]), best = numOrNull(c[F.BEST]);
     const taunt = streak.lap(str(this.guid || this.run) + '|' + cid, n, pos);
     pushLap({cid, epoch:this.epoch, taunt, run:this.run, n, lt, pos, gap:numOrNull(c[F.DIFF]), best,
       pb: best != null && best > 0 && lt <= best && (n != null ? n > 1 : laps.some(l => l.run === this.run)),
-      leader:j.leader, me1:j.me1, sayLeader: cfg.leaderWhen !== 'new' || j.fresh, at: Date.now()});
+      leader:j.leader, me1:j.me1, sayLeader: s.leaderWhen !== 'new' || j.fresh, at: Date.now(),
+      prevPos: same ? last?.pos ?? null : null, prevBest: same ? last?.best ?? null : null,
+      rivals: this.rivals(cid, s), doRivals: s.every <= 1 || n == null || n % s.every === 0,
+      pits: this.pitQ.splice(0), blue: this.blue(cid, n, s), finish: this.finish(lt, s)});
+  },
+  finish(lt: number, s: Say): FinishCue | null {
+    const f = s.finish ? finishCue(this.rs, Date.now(), lt) : null, key = str(this.guid || this.run) + '|' + f;
+    if(!f || this.finSaid.has(key)) return null;
+    this.finSaid.add(key); return f;
   }
 };
 
@@ -398,7 +445,7 @@ function pushLap(lap: Lap): void {
   last = lap; laps.unshift(lap); if(laps.length > 60) laps.pop();
   announce(lap); Keep.meta(); ui();
 }
-function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null}); else Voice.say(['nolaps', '.']); }
+function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null, prevPos:null, pits:[], blue:false, finish:null}); else Voice.say(['nolaps', '.']); }
 window.repeatLast = repeatLast;   // зовёт Android-приложение по кнопке наушников
 
 /* ---------- Симулятор: фейковый заезд через настоящий разбор KC (json → diff → lap → Streak → announce) ---------- */
@@ -645,7 +692,7 @@ function renderBoard(): void {
 
 function renderRun(): void {
   $('#tauntRow').hidden = !curVoice()?.taunts;   // «Приколдесы» есть только у GLaDOS
-  $('#leaderWhenRow').hidden = cfg.leaderMode === 'off';
+  $('#leaderWhenRow').hidden = sayOf(cfg).leaderMode === 'off';
   const on = running && KC.status === 'on';
   $('#runbar').hidden = !on;
   if(!on) return;
@@ -681,7 +728,7 @@ function ui(): void {
   $('#pos').textContent = String((me ? me[F.POS] : last?.pos) || '—');
   $('#laps').textContent = String((me ? me[F.LAPS] : last?.n) ?? '—');
   $('#gap').textContent = fmtGap(me ? numOrNull(me[F.DIFF]) : last?.gap);
-  $('#leaderLbl').textContent = LEADER_LBL[cfg.leaderMode];
+  $('#leaderLbl').textContent = LEADER_LBL[sayOf(cfg).leaderMode];
   $('#leader').textContent = last?.me1 ? 'ты лидер' : fmt(last?.leader);
   const hint = cfg.voice.startsWith('nn:') && !Voice.neural()
       ? `Загружаю голос «${esc(curVoice()?.name ?? '')}»: ${Clips.progress()}/${CLIP_KEYS.length}… пока говорит системный голос.`
@@ -698,17 +745,78 @@ function ui(): void {
 }
 
 const closestData = (e: Event, attr: string): HTMLElement | null => e.target instanceof Element ? e.target.closest<HTMLElement>(`[${attr}]`) : null;
-const SEGS = ['rep', 'rate', 'leaderWhen', 'keep', 'simEvery'] as const;
-const SWITCHES: readonly BoolKey[] = ['sayPos', 'sayGap', 'sayTaunt', 'sayPb', 'sayConn'];
+const SEGS = ['rate', 'keep', 'simEvery'] as const;
+const SAY_SEGS = ['rep', 'leaderWhen', 'lapAs', 'ahead', 'behind', 'gapBy', 'every'] as const;
+const SWITCHES: readonly BoolKey[] = ['sayTaunt', 'sayConn'];
+const MAX_MODES = 10;
 function mark(el: HTMLElement, v: string): void { for(const b of el.querySelectorAll<HTMLElement>('[data-v]')) b.setAttribute('aria-checked', String(b.dataset['v'] === v)); }
+/* ---------- Режимы: «Без режима» правит поля cfg, режим — свою копию; готовый после правки можно сбросить ---------- */
+const Modes = {
+  delAsk: false,
+  fill(): void {
+    const sel = $<HTMLSelectElement>('#mode');
+    sel.innerHTML = `<option value="">Без режима</option>` + modeIds(cfg.modes).map(id => `<option value="${id}">${esc(modeName(cfg.modes, id))}</option>`).join('');
+    sel.value = cfg.mode;
+  },
+  own(): number { return Object.keys(cfg.modes).filter(id => !PRESETS[id]).length; },
+  sync(): void {
+    const id = cfg.mode, p = PRESETS[id], rec = cfg.modes[id], changed = !!p && !!rec && !sameSay(rec.say, p.say);
+    $('#modeReset').hidden = !changed;
+    $('#modeDel').hidden = !id || !!p;
+    $('#modeNameRow').hidden = !id || !!p;
+    $('#modeNew').toggleAttribute('disabled', this.own() >= MAX_MODES);
+    $('#modeDel').textContent = this.delAsk ? 'Точно удалить?' : 'Удалить режим';
+    if(!id || p) this.delAsk = false;
+    $in('#modeName').value = rec && !p ? rec.name : '';
+    $('#modeHint').textContent = !id ? 'Настройки ниже — как раньше: зашёл, выставил, поехал.'
+      : p ? (changed ? 'Готовый режим изменён — можно вернуть исходные.' : 'Готовый режим. Правки ниже сохраняются в нём.')
+      : this.own() >= MAX_MODES ? `Своих режимов — максимум ${MAX_MODES}.` : 'Свой режим. Правки ниже сохраняются в нём.';
+  },
+  set(id: string): void { cfg.mode = id; this.delAsk = false; save(); this.fill(); syncControls(); ui(); },
+  add(): void {
+    if(this.own() >= MAX_MODES) return;
+    const id = 'u' + Date.now(), names = new Set(Object.values(cfg.modes).map(m => m.name));
+    let i = this.own() + 1; while(names.has('Мой режим ' + i)) i++;
+    cfg.modes[id] = {name: 'Мой режим ' + i, say: sayOf(cfg)};
+    this.set(id);
+  },
+  del(): void {
+    if(!this.delAsk){ this.delAsk = true; this.sync(); return; }
+    delete cfg.modes[cfg.mode]; this.set('');
+  },
+  reset(): void { delete cfg.modes[cfg.mode]; save(); syncControls(); ui(); },
+  rename(v: string): void { const rec = cfg.modes[cfg.mode]; if(!rec || PRESETS[cfg.mode]) return; rec.name = v.trim().slice(0, 30) || 'Мой режим'; save(); this.fill(); }
+};
+// Правка «Что говорить» — в выбранный режим или в «Без режима»
+function setSay(patch: Partial<Record<keyof Say, unknown>>): void {
+  const cur = sayOf(cfg), next = normSay({...cur, ...patch}, cur);
+  if(cfg.mode) cfg.modes[cfg.mode] = {name: modeName(cfg.modes, cfg.mode), say: next};
+  else Object.assign(cfg, next);
+  save(); syncControls(); ui();
+}
+const WHAT_LBL = {gap:'отставание', time:'время', both:'оба'} as const;
+function renderKarts(s: Say): void {
+  $('#kartList').innerHTML = s.karts.map((k, i) => `<div class="krow"><b>${esc(k.num)}</b>
+    <div class="seg wrap" data-i="${i}" role="radiogroup" aria-label="Карт ${esc(k.num)}: что говорить">${(['gap', 'time', 'both'] as const).map(w =>
+      `<button role="radio" data-v="${w}" aria-checked="${k.what === w}">${WHAT_LBL[w]}</button>`).join('')}</div>
+    <button class="kdel" data-del="${i}" aria-label="Убрать карт ${esc(k.num)}">✕</button></div>`).join('')
+    || '<p class="hint">Пока никого. Добавь номер соперника или напарника.</p>';
+}
 function syncControls(): void {
+  const s = sayOf(cfg);
   for(const id of SEGS) mark($('#' + id), String(id === 'rate' ? voiceRate() : cfg[id]));
-  for(const b of $('#rate').querySelectorAll<HTMLButtonElement>('[data-v]')) b.disabled = +(b.dataset['v'] ?? 1) > (curVoice()?.maxRate ?? MAX_RATE);   // GLaDOS — не быстрее 1.3
+  for(const id of SAY_SEGS) mark($('#' + id), String(s[id]));
+  for(const b of $('#rate').querySelectorAll<HTMLButtonElement>('[data-v]')) b.disabled = +(b.dataset['v'] ?? 1) > (curVoice()?.maxRate ?? MAX_RATE);   // GLaDOS — не быстрее 1.15
   mark($('#theme'), Theme.get());
   for(const id of SWITCHES) $('#' + id).setAttribute('aria-checked', String(cfg[id]));
-  for(const id of ['voice', 'leaderMode'] as const) $<HTMLSelectElement>('#' + id).value = cfg[id];
+  for(const id of SAY_BOOLS) $('#' + id).setAttribute('aria-checked', String(s[id]));
+  $<HTMLSelectElement>('#voice').value = cfg.voice;
+  $<HTMLSelectElement>('#leaderMode').value = s.leaderMode;
+  $('#trendRow').hidden = s.gapBy !== 'track';
+  $('#blueRow').hidden = s.gapBy !== 'track';
+  renderKarts(s); Modes.sync();
 }
-function setCfg(id: 'voice' | 'leaderMode' | 'track' | typeof SEGS[number], v: string): void {
+function setCfg(id: 'voice' | 'track' | typeof SEGS[number], v: string): void {
   Object.assign(cfg, normCfg({...cfg, [id]: v}, Object.keys(VOICES)));   // строку из контрола — в тип поля
   save();
   if(id === 'keep' && running) Keep.start();
@@ -718,9 +826,33 @@ function setCfg(id: 'voice' | 'leaderMode' | 'track' | typeof SEGS[number], v: s
   syncControls(); ui();
 }
 function bind(): void {
-  for(const id of ['voice', 'leaderMode'] as const){ const el = $<HTMLSelectElement>('#' + id); el.onchange = () => setCfg(id, el.value); }
+  const vSel = $<HTMLSelectElement>('#voice'); vSel.onchange = () => setCfg('voice', vSel.value);
+  const lSel = $<HTMLSelectElement>('#leaderMode'); lSel.onchange = () => setSay({leaderMode: lSel.value});
   for(const id of SEGS) $('#' + id).onclick = e => { const b = closestData(e, 'data-v'); if(b) setCfg(id, b.dataset['v'] ?? ''); };
+  for(const id of SAY_SEGS) $('#' + id).onclick = e => { const b = closestData(e, 'data-v'); if(b) setSay({[id]: b.dataset['v'] ?? ''}); };
   for(const id of SWITCHES){ const el = $('#' + id); el.onclick = () => { cfg[id] = !cfg[id]; save(); syncControls(); }; }
+  for(const id of SAY_BOOLS){ const el = $('#' + id); el.onclick = () => setSay({[id]: !sayOf(cfg)[id]}); }
+  const mSel = $<HTMLSelectElement>('#mode'); mSel.onchange = () => Modes.set(mSel.value);
+  $('#modeNew').onclick = () => Modes.add();
+  $('#modeDel').onclick = () => Modes.del();
+  $('#modeReset').onclick = () => Modes.reset();
+  $in('#modeName').oninput = () => Modes.rename($in('#modeName').value);
+  Modes.fill();
+  const kIn = $in('#kartAdd');
+  kIn.oninput = () => { const v = cleanKart(kIn.value); if(v !== kIn.value) kIn.value = v; };
+  const addKart = (): void => {
+    const v = cleanKart(kIn.value), s = sayOf(cfg);
+    if(v && !s.karts.some(k => sameKart(k.num, v))) setSay({karts: [...s.karts, {num: v, what: 'gap'}]});
+    kIn.value = '';
+  };
+  $('#kartAddBtn').onclick = addKart;
+  kIn.onkeydown = e => { if(e.key === 'Enter') addKart(); };
+  $('#kartList').onclick = e => {
+    const s = sayOf(cfg), del = closestData(e, 'data-del');
+    if(del){ setSay({karts: s.karts.filter((_, i) => i !== Number(del.dataset['del']))}); return; }
+    const v = closestData(e, 'data-v'), row = v?.closest<HTMLElement>('[data-i]');
+    if(v && row) setSay({karts: s.karts.map((k, i) => i === Number(row.dataset['i']) ? {...k, what: v.dataset['v']} : k)});
+  };
   $('#theme').onclick = e => { const v = closestData(e, 'data-v')?.dataset['v']; if(v === 'auto' || v === 'light' || v === 'dark'){ Theme.set(v); syncControls(); } };
   window.matchMedia?.('(prefers-color-scheme: light)')?.addEventListener?.('change', () => Theme.apply());
   const numEl = $in('#num'); numEl.value = cfg.num;

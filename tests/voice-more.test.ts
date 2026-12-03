@@ -5,6 +5,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {GL, HI, PHR, lapKeys, seqLines, seqText} from '../voice/src/text.js';
 import {VOICES} from '../voice/src/voices.js';
 import {DEF, normCfg} from '../voice/src/cfg.js';
+import {DEF_SAY} from '../voice/src/modes.js';
 import {F, judgeLeader, runClock, type Comp} from '../voice/src/kc.js';
 import {Streak} from '../voice/src/streak.js';
 import {parsePlan} from '../voice/src/plan.js';
@@ -52,12 +53,15 @@ describe('голоса', () => {
 describe('настройки по умолчанию', () => {
   it('DEF', () => {
     expect(DEF).toEqual({num:'', track:'da5ce291c3fbb8feb31d79bdee1a00b7', rep:2, leaderMode:'p1best', leaderWhen:'new', sayPos:true, sayGap:false,
-      sayTaunt:true, sayPb:true, sayConn:true, voice:'nn:svetlana', rate:1, keep:2, board:false, boost:1, simPlan:'13*4 5 13*6 r 9*2 x*2 13*5', simEvery:1});
+      sayTaunt:true, sayPb:true, sayConn:true, voice:'nn:svetlana', rate:1, keep:2, board:false, boost:1, simPlan:'13*4 5 13*6 r 9*2 x*2 13*5', simEvery:1,
+      lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], overtake:false, pits:false, blue:false, finish:false, mode:'', modes:{}});
   });
   it('каждое поле читается своим типом', () => {
     const V = Object.keys(VOICES);
     const raw = {num:'9', track:'abc', voice:'nn:radio', simPlan:'5', sayPos:false, sayGap:true, sayTaunt:false, sayPb:false, sayConn:false, board:true,
-      rep:1, rate:0.9, keep:1, boost:3, simEvery:6, leaderMode:'p1last', leaderWhen:'each'};
+      rep:1, rate:0.9, keep:1, boost:3, simEvery:6, leaderMode:'p1last', leaderWhen:'each',
+      lapAs:'both', ahead:'gap', behind:'time', gapBy:'best', trend:true, every:2, karts:[{num:'12', what:'both'}], overtake:true, pits:true, blue:true, finish:true,
+      mode:'u1', modes:{u1:{name:'Мой', say:{...DEF_SAY, ahead:'both'}}}};
     expect(normCfg(raw, V)).toEqual(raw);
     expect(normCfg(['nn:dmitry'], V)).toEqual(DEF);
   });
