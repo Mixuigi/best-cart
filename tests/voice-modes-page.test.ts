@@ -93,6 +93,18 @@ describe('режимы: экран', () => {
 });
 
 describe('режимы: заезд', () => {
+  it('карт из списка по лучшему кругу — только когда лучший обновился', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5 5', karts: [{num: '2', what: 'gap'}], kartCmp: 'best', sayPos: false, rep: 1}, {clips: false, tts: []});
+    $('#test').click();
+    await vi.advanceTimersByTimeAsync(5000);
+    const l = log().filter(x => x.startsWith('круг '));
+    expect(l).toHaveLength(3);
+    expect(l[0]).toContain('«одна, ноль пять, двадцать пять. Карт два быстрее на ноль, шестьдесят. Лучший круг');
+    expect(l[1]).not.toContain('Карт два');            // лучшие не изменились
+    expect(l[2]).not.toContain('Карт два');
+  });
+
   it('гонка: впереди/позади, обгон, в логе симулятора', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4 4', mode: 'race'}, {clips: false, tts: []});
@@ -120,6 +132,6 @@ describe('режимы: заезд', () => {
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}], pits: true}}}}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
-    expect(log().join('\n')).toContain('Карт два, Впереди, пять, десять, круг, одна, ноль четыре, шестьдесят пять.');
+    expect(log().join('\n')).toContain('Отстаёшь от карта два на пять, десять. Карт два, время, одна, ноль четыре, шестьдесят пять.');
   });
 });

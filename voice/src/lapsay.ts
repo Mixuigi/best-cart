@@ -28,14 +28,26 @@ export function bestGap(comp: Readonly<Record<string, Comp>>, a: string, b: stri
   return x > 0 && y > 0 && y - x > 0 ? y - x : null;
 }
 
-export interface Rival { lead: string[]; kart: boolean; side: 'ahead' | 'behind'; what: Exclude<Who, 'off'>; gap: number | null; prev: number | null; lt: number | null }
+// lead: у карта из списка — его номер (kartKeys), у соседа не нужен. cmp — с чем сравнивали карт из списка
+export type Cmp = 'track' | 'last' | 'best';
+export interface Rival { lead: string[]; kart: boolean; side: 'ahead' | 'behind'; what: Exclude<Who, 'off'>; gap: number | null; prev: number | null; lt: number | null; cmp: Cmp }
 const TREND_MIN = 100;   // мс за круг: меньше — шум, молчим
+// Карт из списка: «Отстаёшь от карта два на …» / «Обгоняешь карт два на …» (на трассе),
+// «Карт два быстрее на …» / «Ты быстрее карта два на …» (круги), «Карт два, время, …»
+function kartKeysOf(r: Rival): Seq {
+  const out: Seq = [], v = r.what !== 'time' && r.gap != null ? gapVal(r.gap) : [];
+  if(v.length) out.push(...(r.cmp === 'track'
+    ? [r.side === 'ahead' ? 'kdrop' : 'kpass', ...r.lead, 'on']
+    : r.side === 'ahead' ? ['kart', ...r.lead, 'kfast'] : ['youfast', ...r.lead, 'on']), ...v, '.');
+  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'ktime', ',', ...lapKeys(r.lt), '.');
+  return out;
+}
 export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
+  if(r.kart) return kartKeysOf(r);
   const side = r.side === 'ahead' ? 'ahd' : 'bhd', out: Seq = [];
-  const wantGap = r.what !== 'time', wantTime = r.what !== 'gap';
-  if(wantGap && r.gap != null){
+  if(r.what !== 'time' && r.gap != null){
     const v = gapVal(r.gap);
-    if(v.length) out.push(...(r.kart ? [...r.lead, ',', side] : [side]), ',', ...v);
+    if(v.length) out.push(side, ',', ...v);
     if(v.length && s.trend && s.gapBy === 'track' && r.gap > 0 && r.prev != null && r.prev > 0){
       const d = r.gap - r.prev;
       if(Math.abs(d) >= TREND_MIN){
@@ -46,7 +58,7 @@ export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
       }
     }
   }
-  if(wantTime && r.lt != null && r.lt > 0) out.push(...(out.length ? [','] : r.kart ? [...r.lead, ','] : [side, ',']), 'lap1', ',', ...lapKeys(r.lt));
+  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push(...(out.length ? [','] : [side, ',']), 'lap1', ',', ...lapKeys(r.lt));
   if(out.length) out.push('.');
   return out;
 }

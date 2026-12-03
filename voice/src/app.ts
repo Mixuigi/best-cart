@@ -314,7 +314,7 @@ const KC = {
   ws: null as WebSocket | null, status: 'off' as Status, comp: {} as Record<string, Comp>, primed: false, rs: {} as RunState, epoch: 0,
   saidLeader: null as SaidLeader | null, guid: null as Val, seenFor: null as string | null, run: '', raceName: '', runName: '', flag: null as Val,
   lostAt: 0, saidLost: false, timer: {} as Record<string, ReturnType<typeof setTimeout>>,
-  hist: newHist(), pitQ: [] as string[][], finSaid: new Set<string>(),
+  hist: newHist(), pitQ: [] as string[][], finSaid: new Set<string>(), kSaid: {} as Record<string, string>,
   open(): void {
     if(Sim.on || this.ws && this.ws.readyState <= 1) return;
     let ws: WebSocket; try{ ws = new WebSocket(KC_WS); }catch{ return; }
@@ -393,18 +393,33 @@ const KC = {
   },
   rivals(cid: string, s: Say): Rival[] {
     const c = this.comp[cid], pos = num(c?.[F.POS]), out: Rival[] = [], ents = Object.entries(this.comp);
-    const add = (oc: string, lead: string[], kart: boolean, what: Rival['what']): void => {
+    const near = (oc: string, what: Rival['what']): void => {
       const o = this.comp[oc], op = num(o?.[F.POS]); if(!o || !(op > 0) || !(pos > 0) || op === pos) return;
       const side = op < pos ? 'ahead' : 'behind', [a, b] = side === 'ahead' ? [oc, cid] : [cid, oc];
       const best = s.gapBy === 'best';
-      out.push({lead, kart, side, what, lt: numOrNull(o[F.LAST1]),
+      out.push({lead: [], kart: false, side, what, cmp: 'track', lt: numOrNull(o[F.LAST1]),
         gap: best ? bestGap(this.comp, a, b) : trackGap(this.hist, this.comp, a, b), prev: best ? null : trackGap(this.hist, this.comp, a, b, 1)});
     };
     const at = (p: number): string | undefined => ents.find(([, x]) => num(x[F.POS]) === p)?.[0];
     const ah = at(pos - 1), bh = at(pos + 1);
-    if(s.ahead !== 'off' && ah) add(ah, ['ahd'], false, s.ahead);
-    if(s.behind !== 'off' && bh) add(bh, ['bhd'], false, s.behind);
-    for(const k of s.karts){ const e = ents.find(([oc, x]) => oc !== cid && sameKart(str(x[F.NUM]), k.num)); if(e) add(e[0], ['kart', ...kartKeys(k.num)], true, k.what); }
+    if(s.ahead !== 'off' && ah) near(ah, s.ahead);
+    if(s.behind !== 'off' && bh) near(bh, s.behind);
+    for(const k of s.karts){
+      const e = ents.find(([oc, x]) => oc !== cid && sameKart(str(x[F.NUM]), k.num)); if(!e || !c) continue;
+      const [oc, o] = e, lead = kartKeys(k.num), cmp = s.kartCmp;
+      if(cmp === 'track'){
+        const op = num(o[F.POS]); if(!(op > 0) || !(pos > 0) || op === pos) continue;
+        const side = op < pos ? 'ahead' : 'behind', [a, b] = side === 'ahead' ? [oc, cid] : [cid, oc];
+        out.push({lead, kart: true, side, what: k.what, cmp, gap: trackGap(this.hist, this.comp, a, b), prev: null, lt: numOrNull(o[F.LAST1])});
+        continue;
+      }
+      // круги: последние или лучшие; по лучшим — только когда у кого-то из двоих он обновился
+      const f = cmp === 'best' ? F.BEST : F.LAST1, mine = num(c[f]), his = num(o[f]);
+      if(!(mine > 0) || !(his > 0)) continue;
+      if(cmp === 'best'){ const key = mine + '|' + his; if(this.kSaid[k.num] === key) continue; this.kSaid[k.num] = key; }
+      const d = his - mine;
+      out.push({lead, kart: true, side: d < 0 ? 'ahead' : 'behind', what: k.what, cmp, gap: d ? Math.abs(d) : null, prev: null, lt: his});
+    }
     return out;
   },
   // лидер вот-вот обгонит на круг: он пересечёт линию меньше чем через 3 с после нас (в гонке позади нас на трассе может быть только он)
@@ -432,10 +447,10 @@ const KC = {
       leader:j.leader, me1:j.me1, sayLeader: s.leaderWhen !== 'new' || j.fresh, at: Date.now(),
       prevPos: same ? last?.pos ?? null : null, prevBest: same ? last?.best ?? null : null,
       rivals: this.rivals(cid, s), doRivals: s.every <= 1 || n == null || n % s.every === 0,
-      pits: this.pitQ.splice(0), blue: this.blue(cid, n, s), finish: this.finish(lt, s)});
+      pits: this.pitQ.splice(0), blue: this.blue(cid, n, s), finish: this.finish(s)});
   },
-  finish(lt: number, s: Say): FinishCue | null {
-    const f = s.finish ? finishCue(this.rs, Date.now(), lt) : null, key = str(this.guid || this.run) + '|' + f;
+  finish(s: Say): FinishCue | null {
+    const f = s.finish ? finishCue(this.rs, Date.now()) : null, key = str(this.guid || this.run) + '|' + f;
     if(!f || this.finSaid.has(key)) return null;
     this.finSaid.add(key); return f;
   }
@@ -746,7 +761,7 @@ function ui(): void {
 
 const closestData = (e: Event, attr: string): HTMLElement | null => e.target instanceof Element ? e.target.closest<HTMLElement>(`[${attr}]`) : null;
 const SEGS = ['rate', 'keep', 'simEvery'] as const;
-const SAY_SEGS = ['rep', 'leaderWhen', 'lapAs', 'ahead', 'behind', 'gapBy', 'every'] as const;
+const SAY_SEGS = ['rep', 'leaderWhen', 'lapAs', 'ahead', 'behind', 'gapBy', 'kartCmp', 'every'] as const;
 const SWITCHES: readonly BoolKey[] = ['sayTaunt', 'sayConn'];
 const MAX_MODES = 10;
 function mark(el: HTMLElement, v: string): void { for(const b of el.querySelectorAll<HTMLElement>('[data-v]')) b.setAttribute('aria-checked', String(b.dataset['v'] === v)); }

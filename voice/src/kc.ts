@@ -48,16 +48,14 @@ export function runClock(r: RunState, dt: number, fmtClock: (s: number) => strin
   return null;
 }
 
-// Предупреждение о финише на круге длиной lt (мс): последний круг, последняя минута, осталось 5 минут
+// Предупреждение о финише на круге: в гонке на время — «осталось пять минут», «осталась минута» (первое пересечение
+// после отметки), «последний круг» — только в гонке на круги: по времени флаг дают когда как, бывает позже нуля
 export type FinishCue = 'lastlap' | 'min1' | 'min5';
-export function finishCue(r: RunState, now: number, lt: number): FinishCue | null {
+export function finishCue(r: RunState, now: number): FinishCue | null {
   const ft = r[F.FINISH_TYPE];
   if(ft === 'finishByTime' && r[F.TIME_TO_GO] != null){
     const t = num(r[F.TIME_TO_GO]) - (r.at ? (now - r.at) / 1000 : 0);
-    if(!(t > 0)) return null;
-    if(t * 1000 <= lt) return 'lastlap';
-    if(t <= 60) return 'min1';
-    return t > 240 && t <= 300 ? 'min5' : null;   // только на круге сразу после отметки, а не «пять минут», когда осталось три
+    return t > 0 && t <= 60 ? 'min1' : t > 240 && t <= 300 ? 'min5' : null;   // не «пять минут», когда осталось три
   }
   return (ft === 'finishByLaps' || ft === 'extraLaps') && num(r[F.LAPS_TO_GO]) === 1 ? 'lastlap' : null;
 }

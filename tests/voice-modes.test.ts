@@ -19,7 +19,7 @@ describe('normSay', () => {
   });
   it('каждое поле своим типом', () => {
     const raw = {rep:'1', every:'3', lapAs:'pb', ahead:'both', behind:'gap', gapBy:'best', leaderMode:'best', leaderWhen:'each',
-      sayPos:false, sayGap:true, sayPb:false, trend:true, overtake:true, pits:true, blue:true, finish:true};
+      sayPos:false, sayGap:true, sayPb:false, trend:true, overtake:true, pits:true, blue:true, finish:true, kartCmp:'last'};
     expect(normSay(raw)).toEqual({...raw, rep:1, every:3, karts:[]});
   });
   it('номера картов: пустые и битые выкидываются, what по умолчанию — отставание', () => {
@@ -129,7 +129,7 @@ describe('больше минуты и в кругах', () => {
   });
 });
 
-const R = (o: Partial<Rival> = {}): Rival => ({lead:['ahd'], kart:false, side:'ahead', what:'gap', gap:800, prev:null, lt:64100, ...o});
+const R = (o: Partial<Rival> = {}): Rival => ({lead:[], kart:false, side:'ahead', what:'gap', gap:800, prev:null, lt:64100, cmp:'track', ...o});
 const txt = (k: ReturnType<typeof rivalKeys>): string => seqText(k);
 describe('фраза про соперника', () => {
   it('впереди/позади: отставание, время, оба', () => {
@@ -140,11 +140,21 @@ describe('фраза про соперника', () => {
     expect(rivalKeys(R({gap:null}), say())).toEqual([]);
     expect(rivalKeys(R({what:'time', lt:null}), say())).toEqual([]);
   });
-  it('карт из списка', () => {
-    const k = R({lead:['kart', 'n12'], kart:true});
-    expect(txt(rivalKeys(k, say()))).toBe('Карт двенадцать, Впереди, ноль, восемьдесят.');
-    expect(txt(rivalKeys({...k, side:'behind', what:'time'}, say()))).toBe('Карт двенадцать, круг, одна, ноль четыре, десять.');
-    expect(txt(rivalKeys({...k, gap:-1}, say()))).toBe('Карт двенадцать, Впереди, один круг.');
+  it('карт из списка: на трассе', () => {
+    const k = R({lead:['n2'], kart:true, gap:1340});
+    expect(txt(rivalKeys(k, say()))).toBe('Отстаёшь от карта два на один, тридцать четыре.');
+    expect(txt(rivalKeys({...k, side:'behind'}, say()))).toBe('Обгоняешь карт два на один, тридцать четыре.');
+    expect(txt(rivalKeys({...k, gap:-1}, say()))).toBe('Отстаёшь от карта два на один круг.');
+    expect(txt(rivalKeys({...k, what:'time', lt:65670}, say()))).toBe('Карт два, время, одна, ноль пять, шестьдесят семь.');
+    expect(txt(rivalKeys({...k, what:'both'}, say()))).toBe('Отстаёшь от карта два на один, тридцать четыре. Карт два, время, одна, ноль четыре, десять.');
+    expect(txt(rivalKeys({...k, prev:2000}, say({trend:true})))).toBe('Отстаёшь от карта два на один, тридцать четыре.');   // тренда у списка нет
+    expect(rivalKeys({...k, gap:null}, say())).toEqual([]);
+    expect(rivalKeys({...k, what:'time', lt:null}, say())).toEqual([]);
+  });
+  it('карт из списка: по кругам', () => {
+    const k = R({lead:['n2'], kart:true, gap:340, cmp:'best'});
+    expect(txt(rivalKeys(k, say()))).toBe('Карт два быстрее на ноль, тридцать четыре.');
+    expect(txt(rivalKeys({...k, side:'behind', cmp:'last'}, say()))).toBe('Ты быстрее карта два на ноль, тридцать четыре.');
   });
   it('как меняется разрыв: впереди', () => {
     const s = say({trend:true});
@@ -196,8 +206,8 @@ describe('фраза на круге', () => {
   });
   it('порядок: время, приколдес, рекорд, позиция, финиш, лидер-отставание, синий, соперники, боксы, лидер', () => {
     const s = say({rep:1, sayGap:true});
-    const x = L({pb:true, taunt:['report1', '.'], finish:'lastlap', gap:1500, blue:true, rivals:[R()], pits:[['bhd']], sayLeader:true, leader:63000});
-    expect(line(s, x)).toBe('одна, ноль четыре, тридцать два. Я запишу в свой отчёт твои результаты. Твой лучший круг! Позиция три. Последний круг! '
+    const x = L({pb:true, taunt:['report1', '.'], finish:'min1', gap:1500, blue:true, rivals:[R()], pits:[['bhd']], sayLeader:true, leader:63000});
+    expect(line(s, x)).toBe('одна, ноль четыре, тридцать два. Я запишу в свой отчёт твои результаты. Твой лучший круг! Позиция три. Осталась минута. '
       + 'Отставание, один, пятьдесят. Лидер догоняет на круг. Впереди, ноль, восемьдесят. Позади, в боксах. Лучший круг лидера: одна, ноль три, ноль ноль.');
   });
   it('соперники — только на нужном круге; лидер и «ты лидер»', () => {
@@ -214,30 +224,30 @@ describe('фраза на круге', () => {
 
 describe('финиш', () => {
   const T = (ttg: number, at?: number): Record<number, string | number> & {at?: number} => ({[F.FINISH_TYPE]:'finishByTime', [F.TIME_TO_GO]:ttg, ...(at != null ? {at} : {})});
-  it('по времени', () => {
-    expect(finishCue(T(290), 0, 64000)).toBe('min5');
-    expect(finishCue(T(241), 0, 64000)).toBe('min5');
-    expect(finishCue(T(240), 0, 64000)).toBe(null);
-    expect(finishCue(T(301), 0, 64000)).toBe(null);
-    expect(finishCue(T(60), 0, 50000)).toBe('min1');
-    expect(finishCue(T(61), 0, 50000)).toBe(null);
-    expect(finishCue(T(60), 0, 64000)).toBe('lastlap');
-    expect(finishCue(T(64), 0, 64000)).toBe('lastlap');
-    expect(finishCue(T(0), 0, 64000)).toBe(null);
-    expect(finishCue(T(70, 1000), 11000, 64000)).toBe('lastlap');   // 10 с прошло с обновления
-    expect(finishCue({[F.FINISH_TYPE]:'finishByTime'}, 0, 64000)).toBe(null);
+  it('по времени: пять минут и минута, «последний круг» — нет (флаг бывает позже нуля)', () => {
+    expect(finishCue(T(290), 0)).toBe('min5');
+    expect(finishCue(T(241), 0)).toBe('min5');
+    expect(finishCue(T(240), 0)).toBe(null);
+    expect(finishCue(T(301), 0)).toBe(null);
+    expect(finishCue(T(60), 0)).toBe('min1');
+    expect(finishCue(T(1), 0)).toBe('min1');
+    expect(finishCue(T(61), 0)).toBe(null);
+    expect(finishCue(T(0), 0)).toBe(null);
+    expect(finishCue(T(70, 1000), 11000)).toBe('min1');   // 10 с прошло с обновления
+    expect(finishCue({[F.FINISH_TYPE]:'finishByTime'}, 0)).toBe(null);
   });
   it('по кругам', () => {
-    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:1}, 0, 64000)).toBe('lastlap');
-    expect(finishCue({[F.FINISH_TYPE]:'extraLaps', [F.LAPS_TO_GO]:'1'}, 0, 64000)).toBe('lastlap');
-    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:2}, 0, 64000)).toBe(null);
-    expect(finishCue({[F.LAPS_TO_GO]:1}, 0, 64000)).toBe(null);
+    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:1}, 0)).toBe('lastlap');
+    expect(finishCue({[F.FINISH_TYPE]:'extraLaps', [F.LAPS_TO_GO]:'1'}, 0)).toBe('lastlap');
+    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:2}, 0)).toBe(null);
+    expect(finishCue({[F.LAPS_TO_GO]:1}, 0)).toBe(null);
   });
 });
 
 describe('тексты фраз режимов', () => {
   it('все ключи с текстом', () => {
     expect(MODE_CLIPS).toEqual(Object.keys(MODE_PHR));
+    expect(MODE_PHR['min1']).toBe('Осталась минута.');
     for(const k of MODE_CLIPS) expect(keyText(k)).toBe(MODE_PHR[k]);
   });
 });

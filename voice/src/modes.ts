@@ -4,17 +4,18 @@ import type {LeaderMode} from './kc.js';
 export type LapAs = 'time' | 'delta' | 'both' | 'pb';     // своё время: полностью / плюс к лучшему / оба / только лучший круг
 export type Who = 'off' | 'gap' | 'time' | 'both';         // про соперника: отставание / его время круга / оба
 export type GapBy = 'track' | 'best';                      // разрыв на трассе (гонка) или разница лучших кругов (квала)
+export type KartCmp = 'track' | 'last' | 'best';           // карты из списка: разрыв на трассе / последние круги / лучшие (при обновлении)
 export interface KartW { num: string; what: Exclude<Who, 'off'> }
 export interface Say {
   rep: number; sayPos: boolean; sayGap: boolean; sayPb: boolean; leaderMode: LeaderMode; leaderWhen: 'new' | 'each';
-  lapAs: LapAs; ahead: Who; behind: Who; gapBy: GapBy; trend: boolean; every: number; karts: KartW[];
+  lapAs: LapAs; ahead: Who; behind: Who; gapBy: GapBy; trend: boolean; every: number; karts: KartW[]; kartCmp: KartCmp;
   overtake: boolean; pits: boolean; blue: boolean; finish: boolean;
 }
 export type SayBool = 'sayPos' | 'sayGap' | 'sayPb' | 'trend' | 'overtake' | 'pits' | 'blue' | 'finish';
 export const SAY_BOOLS: readonly SayBool[] = ['sayPos', 'sayGap', 'sayPb', 'trend', 'overtake', 'pits', 'blue', 'finish'];
 
 export const DEF_SAY: Readonly<Say> = {rep:2, sayPos:true, sayGap:false, sayPb:true, leaderMode:'p1best', leaderWhen:'new',
-  lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], overtake:false, pits:false, blue:false, finish:false};
+  lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], kartCmp:'track', overtake:false, pits:false, blue:false, finish:false};
 
 const OFF = {sayPos:false, sayGap:false, leaderMode:'off', ahead:'off', behind:'off', trend:false, overtake:false, pits:false, blue:false} as const;
 export const PRESETS: Readonly<Record<string, {name: string; say: Readonly<Say>}>> = {
@@ -39,6 +40,7 @@ export function normSay(raw: unknown, base: Readonly<Say> = DEF_SAY): Say {
   s.ahead = pick(r['ahead'], WHO, s.ahead);
   s.behind = pick(r['behind'], WHO, s.behind);
   s.gapBy = pick(r['gapBy'], ['track', 'best'], s.gapBy);
+  s.kartCmp = pick(r['kartCmp'], ['track', 'last', 'best'], s.kartCmp);
   if(Array.isArray(r['karts'])) s.karts = r['karts'].flatMap((k: unknown): KartW[] => {
     if(!k || typeof k !== 'object' || !('num' in k) || typeof k.num !== 'string' || !k.num) return [];
     return [{num: k.num, what: pick('what' in k ? k.what : null, ['gap', 'time', 'both'], 'gap')}];

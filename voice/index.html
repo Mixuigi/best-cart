@@ -284,7 +284,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set"><span class="lbl" id="overtakeL">Обгоны<small>«Обгон! Позиция три», «Тебя обогнали»</small></span><button class="sw" role="switch" id="overtake" aria-labelledby="overtakeL"></button></div>
       <div class="set"><span class="lbl" id="sayGapL">Отставание от лидера</span><button class="sw" role="switch" id="sayGap" aria-labelledby="sayGapL"></button></div>
       <div class="set"><span class="lbl" id="sayPbL">«Твой лучший круг»<small>при личном рекорде</small></span><button class="sw" role="switch" id="sayPb" aria-labelledby="sayPbL"></button></div>
-      <div class="set"><span class="lbl" id="finishL">Финиш<small>«осталось пять минут», «последняя минута», «последний круг»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
+      <div class="set"><span class="lbl" id="finishL">Финиш<small>«осталось пять минут», «осталась минута»; в гонке на круги — «последний круг»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
       <div class="set col"><label class="lbl" for="leaderMode">Время лидера</label><select id="leaderMode">
         <option value="p1best">лучший круг лидера</option>
         <option value="p1last">последний круг лидера</option>
@@ -301,9 +301,11 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
         <div class="seg wrap" id="ahead" role="radiogroup" aria-labelledby="aheadLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">отставание</button><button role="radio" data-v="time">время</button><button role="radio" data-v="both">оба</button></div></div>
       <div class="set col"><span class="lbl" id="behindLbl">Пилот позади</span>
         <div class="seg wrap" id="behind" role="radiogroup" aria-labelledby="behindLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">отставание</button><button role="radio" data-v="time">время</button><button role="radio" data-v="both">оба</button></div></div>
-      <div class="set col"><label class="lbl" for="kartAdd">Номера картов<small>говорить про них отдельно: «Карт двенадцать, впереди, …»</small></label>
+      <div class="set col"><label class="lbl" for="kartAdd">Номера картов<small>«Отстаёшь от карта двенадцать на …», «Карт двенадцать, время, …»</small></label>
         <div class="krow"><input id="kartAdd" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="номер"><button id="kartAddBtn">Добавить</button></div>
         <div id="kartList"></div></div>
+      <div class="set col"><span class="lbl" id="kartCmpLbl">Сравнивать с картами из списка<small>на трассе — реальный разрыв; по кругам — кто быстрее; по лучшему — только когда у тебя или у него обновился лучший круг</small></span>
+        <div class="seg wrap" id="kartCmp" role="radiogroup" aria-labelledby="kartCmpLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="last">последний круг</button><button role="radio" data-v="best">лучший круг</button></div></div>
       <div class="set col"><span class="lbl" id="gapByLbl">Разрыв считать<small>на трассе — для гонки, по лучшему кругу — для квалификации</small></span>
         <div class="seg" id="gapBy" role="radiogroup" aria-labelledby="gapByLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="best">по лучшему кругу</button></div></div>
       <div class="set" id="trendRow"><span class="lbl" id="trendL">Как меняется разрыв<small>«Догоняешь, ноль, тридцать», «Догонишь через два круга»</small></span><button class="sw" role="switch" id="trend" aria-labelledby="trendL"></button></div>
