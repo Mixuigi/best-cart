@@ -18,8 +18,11 @@ describe('режимы: экран', () => {
     expect($('#modeHint').textContent).toContain('как раньше');
     expect($('#modeReset').hidden).toBe(true);
     expect($('#modeDel').hidden).toBe(true);
+    const hid = (id: string): boolean => ($(id).closest('.set') as HTMLElement).hidden;
+    expect([hid('#gapBy'), hid('#trend'), hid('#kartCmp'), hid('#every')]).toEqual([true, true, true, true]);   // соперников нет — подробностей не видно
     $('#ahead [data-v="time"]').click();
     expect(saved()).toMatchObject({ahead: 'time', mode: ''});
+    expect([hid('#gapBy'), hid('#trend'), hid('#kartCmp'), hid('#every')]).toEqual([false, false, true, false]);
     pickMode('race');
     expect(saved()['mode']).toBe('race');
     expect(on('#ahead [data-v="gap"]')).toBe('true');
@@ -78,6 +81,7 @@ describe('режимы: экран', () => {
     k.value = '12a'; k.dispatchEvent(new Event('input'));
     expect(k.value).toBe('12');
     $('#kartAddBtn').click();
+    expect(($('#kartCmp').closest('.set') as HTMLElement).hidden).toBe(false);   // в списке есть номер — видно, с чем сравнивать
     k.value = '7д'; k.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
     k.value = '12'; $('#kartAddBtn').click();
     k.value = ''; $('#kartAddBtn').click();

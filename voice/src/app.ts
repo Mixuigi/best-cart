@@ -827,7 +827,12 @@ function syncControls(): void {
   for(const id of SAY_BOOLS) $('#' + id).setAttribute('aria-checked', String(s[id]));
   $<HTMLSelectElement>('#voice').value = cfg.voice;
   $<HTMLSelectElement>('#leaderMode').value = s.leaderMode;
-  $('#trendRow').hidden = s.gapBy !== 'track';
+  // компактно: подробности видны, только когда есть к чему их применить
+  const near = s.ahead !== 'off' || s.behind !== 'off', row = (id: string): HTMLElement => $('#' + id).closest<HTMLElement>('.set') ?? $('#' + id);
+  row('gapBy').hidden = !near;
+  $('#trendRow').hidden = !near || s.gapBy !== 'track';
+  row('kartCmp').hidden = !s.karts.length;
+  row('every').hidden = !near && !s.karts.length;
   $('#blueRow').hidden = s.gapBy !== 'track';
   renderKarts(s); Modes.sync();
 }
