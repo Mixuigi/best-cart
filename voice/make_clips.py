@@ -33,6 +33,13 @@ CLIPS.update({
 # Буквы в номере карта (LETTER_CLIPS в src/text.ts): необязательные, у голоса без них буква молчит.
 # Знаки — у одобренных на слух вариантов Светланы: «Дэ!», «пэ», «Тэ.» (у Дмитрия одобрены «Дэ.», «пэ», «тэ»)
 LETTERS: dict[str, str] = {'b_d': 'Дэ!', 'b_m': 'Эм.', 'b_p': 'пэ', 'b_t': 'Тэ.'}
+# Фразы режимов (MODE_PHR в src/text.ts): необязательные, пока у голоса их нет — кусок фразы молчит.
+# «быстрее [0.1] на» — пауза перед «на» (пользователь: иначе сливается)
+MODES: dict[str, str] = {
+    'ahd': 'Впереди', 'bhd': 'Сзади', 'kart': 'Карт', 'catch': 'Догоняешь', 'drop': 'Отстаёшь', 'catchin': 'Догонишь через',
+    'away': 'Отрываешься', 'chased': 'Тебя догоняют', 'blue': 'Сзади лидер, пропусти.', 'lastlap': 'Последний круг!',
+    'min5': 'Осталось пять минут.', 'min1': 'Осталась минута.', 'plus': 'плюс', 'kfast': 'быстрее [0.1] на', 'kslow': 'медленнее [0.1] на',
+}
 GREET: dict[str, dict[str, str]] = {   # приветствие при выборе голоса — только в папке своего голоса (hi в voices.ts); GLaDOS — в make_glados2_clips.py
     'svetlana': {'hi_svetlana': 'Привет, я Света! [0.36] Буду подсказывать тебе на трассе.'},   # сама edge-tts держит после «!» ~1.1 с
     'dmitry': {'hi_dmitry': 'Привет, я Дима! [0.4] Сегодня я считаю твои круги.', 'hi_radio': 'Здарова! Меня вынудили помочь тебе на трассе.'},
@@ -83,7 +90,7 @@ async def main() -> None:
     jobs: list[Coroutine[Any, Any, None]] = []
     for name, voice in VOICES.items():
         out = os.path.join(here, 'snd', name); os.makedirs(out, exist_ok=True)
-        jobs += [one(sem, voice, k, t, out) for k, t in {**CLIPS, **LETTERS, **GREET.get(name, {})}.items()]
+        jobs += [one(sem, voice, k, t, out) for k, t in {**CLIPS, **LETTERS, **MODES, **GREET.get(name, {})}.items()]
     await asyncio.gather(*jobs)
     print('ok', len(jobs))
 

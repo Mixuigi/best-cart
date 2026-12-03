@@ -121,12 +121,20 @@ describe('режимы: заезд', () => {
 
   it('у нейроголоса без записанных фраз режима — эти куски молчат, остальное звучит', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);
     const h = heard();
     expect(h).not.toContain('ahd');
     expect(h.slice(4)).toEqual(['n1', 'lap1', 'f1', 'z5', 'n25', 'pos', 'n5', 'n2', 'lap2', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
+  });
+
+  it('Светик говорит фразы режима своими фрагментами', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
+    $('#test').click();
+    await vi.advanceTimersByTimeAsync(13000);
+    expect(heard()).toEqual(expect.arrayContaining(['ahd', 'bhd', 'catch', 'catchin']));
   });
 
   it('дуэль: карт из списка', async () => {

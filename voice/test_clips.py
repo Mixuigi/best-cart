@@ -46,6 +46,9 @@ class Texts(unittest.TestCase):
         for k, t in phr.items():
             self.assertEqual(mc.CLIPS.get(k), t, k)
 
+    def test_mode_phrases_match_page(self) -> None:
+        self.assertEqual({k: re.sub(r' ?\[[\d.]+\]', '', t) for k, t in mc.MODES.items()}, ts_dict('MODE_PHR'))
+
     def test_glados_phrases_match_page(self) -> None:
         for k, t in ts_dict('HI').items():
             want = mg.HI.get(k) or mc.GREET['svetlana'].get(k) or mc.GREET['dmitry'].get(k)
