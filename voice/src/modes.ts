@@ -7,14 +7,14 @@ export type GapBy = 'track' | 'best';                      // разрыв на 
 export type KartCmp = 'track' | 'last' | 'best';           // карты из списка: разрыв на трассе / последние круги / лучшие (при обновлении)
 export interface KartW { num: string; what: Exclude<Who, 'off'> }
 export interface Say {
-  rep: number; sayPos: boolean; sayGap: boolean; sayPb: boolean; leaderMode: LeaderMode; leaderWhen: 'new' | 'each';
+  rep: number; lapNum: boolean; sayPos: boolean; sayGap: boolean; sayPb: boolean; leaderMode: LeaderMode; leaderWhen: 'new' | 'each';
   lapAs: LapAs; ahead: Who; behind: Who; gapBy: GapBy; trend: boolean; every: number; karts: KartW[]; kartCmp: KartCmp;
   overtake: boolean; pits: boolean; blue: boolean; finish: boolean;
 }
-export type SayBool = 'sayPos' | 'sayGap' | 'sayPb' | 'trend' | 'overtake' | 'pits' | 'blue' | 'finish';
-export const SAY_BOOLS: readonly SayBool[] = ['sayPos', 'sayGap', 'sayPb', 'trend', 'overtake', 'pits', 'blue', 'finish'];
+export type SayBool = 'lapNum' | 'sayPos' | 'sayGap' | 'sayPb' | 'trend' | 'overtake' | 'pits' | 'blue' | 'finish';
+export const SAY_BOOLS: readonly SayBool[] = ['lapNum', 'sayPos', 'sayGap', 'sayPb', 'trend', 'overtake', 'pits', 'blue', 'finish'];
 
-export const DEF_SAY: Readonly<Say> = {rep:2, sayPos:true, sayGap:false, sayPb:true, leaderMode:'p1best', leaderWhen:'new',
+export const DEF_SAY: Readonly<Say> = {rep:2, lapNum:false, sayPos:true, sayGap:false, sayPb:true, leaderMode:'p1best', leaderWhen:'new',
   lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], kartCmp:'track', overtake:false, pits:false, blue:false, finish:false};
 
 const OFF = {sayPos:false, sayGap:false, leaderMode:'off', ahead:'off', behind:'off', trend:false, overtake:false, pits:false, blue:false} as const;

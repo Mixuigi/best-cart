@@ -19,7 +19,7 @@ describe('normSay', () => {
   });
   it('каждое поле своим типом', () => {
     const raw = {rep:'1', every:'3', lapAs:'pb', ahead:'both', behind:'gap', gapBy:'best', leaderMode:'best', leaderWhen:'each',
-      sayPos:false, sayGap:true, sayPb:false, trend:true, overtake:true, pits:true, blue:true, finish:true, kartCmp:'last'};
+      lapNum:true, sayPos:false, sayGap:true, sayPb:false, trend:true, overtake:true, pits:true, blue:true, finish:true, kartCmp:'last'};
     expect(normSay(raw)).toEqual({...raw, rep:1, every:3, karts:[]});
   });
   it('номера картов: пустые и битые выкидываются, what по умолчанию — отставание', () => {
@@ -176,12 +176,20 @@ describe('фраза про соперника', () => {
   });
 });
 
-const L = (o: Partial<LapInfo> = {}): LapInfo => ({lt:64320, pb:false, prevBest:null, pos:3, prevPos:null, gap:null, me1:false, leader:null, sayLeader:false,
+const L = (o: Partial<LapInfo> = {}): LapInfo => ({n:6, lt:64320, pb:false, prevBest:null, pos:3, prevPos:null, gap:null, me1:false, leader:null, sayLeader:false,
   leaderKey:'ldbest', taunt:null, rivals:[], doRivals:true, pits:[], blue:false, finish:null, ...o});
 const line = (s: Say, x: LapInfo): string => seqText(lapSeq(s, x).flat());
 describe('фраза на круге', () => {
   it('как раньше: время ×N, позиция', () => {
     expect(line(say(), L())).toBe('одна, ноль четыре, тридцать два. одна, ноль четыре, тридцать два. Позиция три.');
+    expect(line(say({rep:1, sayPos:false}), L())).toBe('одна, ноль четыре, тридцать два.');
+  });
+  it('счёт кругов перед временем', () => {
+    expect(line(say({rep:1, sayPos:false, lapNum:true}), L())).toBe('шесть кругов. одна, ноль четыре, тридцать два.');
+    expect(line(say({rep:1, sayPos:false, lapNum:true}), L({n:1}))).toBe('один круг. одна, ноль четыре, тридцать два.');
+    expect(line(say({rep:1, sayPos:false, lapNum:true}), L({n:22}))).toBe('двадцать два круга. одна, ноль четыре, тридцать два.');
+    expect(line(say({rep:1, sayPos:false, lapNum:true}), L({n:null}))).toBe('одна, ноль четыре, тридцать два.');
+    expect(line(say({rep:1, sayPos:false, lapNum:true}), L({n:150}))).toBe('одна, ноль четыре, тридцать два.');
     expect(line(say({rep:1, sayPos:false}), L())).toBe('одна, ноль четыре, тридцать два.');
   });
   it('своё время: плюс к лучшему, оба, только лучший', () => {

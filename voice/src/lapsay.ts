@@ -64,7 +64,7 @@ export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
 }
 
 export interface LapInfo {
-  lt: number; pb: boolean; prevBest: number | null; pos: number | null; prevPos: number | null; gap: number | null;
+  n: number | null; lt: number; pb: boolean; prevBest: number | null; pos: number | null; prevPos: number | null; gap: number | null;
   me1: boolean; leader: number | null; sayLeader: boolean; leaderKey: string; taunt: Readonly<Seq> | null;
   rivals: readonly Rival[]; doRivals: boolean; pits: ReadonlyArray<readonly string[]>; blue: boolean; finish: FinishCue | null;
 }
@@ -72,6 +72,8 @@ export interface LapInfo {
 export function lapSeq(s: Readonly<Say>, x: LapInfo): Seq[] {
   const parts: Seq[] = [], t = lapKeys(x.lt);
   const delta = !x.pb && x.prevBest != null && x.prevBest > 0 && x.lt > x.prevBest ? ['plus', ',', ...lapKeys(x.lt - x.prevBest), '.'] : null;
+  const nk = x.n != null && x.n > 0 ? numKey(x.n) : null;
+  if(s.lapNum && nk && x.n != null) parts.push([nk, lapWord(x.n), '.']);   // «шесть кругов» — счёт пройденных кругов, до времени
   const times = (): void => { for(let i = 0; i < s.rep; i++) parts.push([...t, '.']); };
   if(s.lapAs === 'time' || s.lapAs === 'both' || s.lapAs === 'pb' && x.pb || s.lapAs === 'delta' && !delta) times();
   if(delta && s.lapAs === 'delta') for(let i = 0; i < s.rep; i++) parts.push(delta);
