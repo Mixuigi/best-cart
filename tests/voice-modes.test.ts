@@ -154,8 +154,8 @@ describe('фраза про соперника', () => {
   });
   it('карт из списка: по кругам', () => {
     const k = R({lead:['n2'], kart:true, gap:340, cmp:'best'});
-    expect(txt(rivalKeys(k, say()))).toBe('Карт два быстрее на ноль, тридцать четыре.');
-    expect(txt(rivalKeys({...k, side:'behind', cmp:'last'}, say()))).toBe('Карт два медленнее на ноль, тридцать четыре.');
+    expect(txt(rivalKeys(k, say()))).toBe('Карт два быстрее на, ноль, тридцать четыре.');
+    expect(txt(rivalKeys({...k, side:'behind', cmp:'last'}, say()))).toBe('Карт два медленнее на, ноль, тридцать четыре.');
   });
   it('как меняется разрыв: впереди', () => {
     const s = say({trend:true});

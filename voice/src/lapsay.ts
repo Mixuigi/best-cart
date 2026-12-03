@@ -37,7 +37,7 @@ const TREND_MIN = 100;   // мс за круг: меньше — шум, мол�
 function kartKeysOf(r: Rival): Seq {
   const out: Seq = [], v = r.what !== 'time' && r.gap != null ? gapVal(r.gap) : [];
   if(v.length) out.push('kart', ...r.lead, ...(r.cmp === 'track'
-    ? [r.side === 'ahead' ? 'ahd' : 'bhd', ','] : [r.side === 'ahead' ? 'kfast' : 'kslow']), ...v, '.');
+    ? [r.side === 'ahead' ? 'ahd' : 'bhd', ','] : [r.side === 'ahead' ? 'kfast' : 'kslow', ',']), ...v, '.');
   if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'lap1', ',', ...lapKeys(r.lt), '.');
   return out;
 }

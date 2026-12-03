@@ -103,7 +103,7 @@ describe('режимы: заезд', () => {
     await vi.advanceTimersByTimeAsync(5000);
     const l = log().filter(x => x.startsWith('круг '));
     expect(l).toHaveLength(3);
-    expect(l[0]).toContain('«одна, ноль пять, двадцать пять. Карт два быстрее на ноль, шестьдесят. Лучший круг');
+    expect(l[0]).toContain('«одна, ноль пять, двадцать пять. Карт два быстрее на, ноль, шестьдесят. Лучший круг');
     expect(l[1]).not.toContain('Карт два');            // лучшие не изменились
     expect(l[2]).not.toContain('Карт два');
   });
