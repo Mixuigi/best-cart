@@ -32,14 +32,13 @@ export function bestGap(comp: Readonly<Record<string, Comp>>, a: string, b: stri
 export type Cmp = 'track' | 'last' | 'best';
 export interface Rival { lead: string[]; kart: boolean; side: 'ahead' | 'behind'; what: Exclude<Who, 'off'>; gap: number | null; prev: number | null; lt: number | null; cmp: Cmp }
 const TREND_MIN = 100;   // мс за круг: меньше — шум, молчим
-// Карт из списка: «Отстаёшь от карта два на …» / «Обгоняешь карт два на …» (на трассе),
-// «Карт два быстрее на …» / «Ты быстрее карта два на …» (круги), «Карт два, время, …»
+// Карт из списка: «Карт два впереди, …» / «Карт два сзади, …» (на трассе),
+// «Карт два быстрее на …» / «Карт два медленнее на …» (круги), «Карт два, круг, …»
 function kartKeysOf(r: Rival): Seq {
   const out: Seq = [], v = r.what !== 'time' && r.gap != null ? gapVal(r.gap) : [];
-  if(v.length) out.push(...(r.cmp === 'track'
-    ? [r.side === 'ahead' ? 'kdrop' : 'kpass', ...r.lead, 'on']
-    : r.side === 'ahead' ? ['kart', ...r.lead, 'kfast'] : ['youfast', ...r.lead, 'on']), ...v, '.');
-  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'ktime', ',', ...lapKeys(r.lt), '.');
+  if(v.length) out.push('kart', ...r.lead, ...(r.cmp === 'track'
+    ? [r.side === 'ahead' ? 'ahd' : 'bhd', ','] : [r.side === 'ahead' ? 'kfast' : 'kslow']), ...v, '.');
+  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'lap1', ',', ...lapKeys(r.lt), '.');
   return out;
 }
 export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
@@ -64,7 +63,7 @@ export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
 }
 
 export interface LapInfo {
-  n: number | null; lt: number; pb: boolean; prevBest: number | null; pos: number | null; prevPos: number | null; gap: number | null;
+  n: number | null; lt: number; pb: boolean; prevBest: number | null; pos: number | null; gap: number | null;
   me1: boolean; leader: number | null; sayLeader: boolean; leaderKey: string; taunt: Readonly<Seq> | null;
   rivals: readonly Rival[]; doRivals: boolean; pits: ReadonlyArray<readonly string[]>; blue: boolean; finish: FinishCue | null;
 }
@@ -81,14 +80,12 @@ export function lapSeq(s: Readonly<Say>, x: LapInfo): Seq[] {
   if(x.taunt) parts.push([...x.taunt]);
   if(s.sayPb && x.pb) parts.push(['mybest', '.']);
   const pk = x.pos != null && x.pos > 0 ? numKey(x.pos) : null;
-  const moved = s.overtake && pk && x.prevPos != null && x.prevPos > 0 && x.pos !== x.prevPos;
-  if(moved && x.pos != null && x.prevPos != null) parts.push([x.pos < x.prevPos ? 'ovt' : 'ovtd', '.']);   // отдельно: без записанной «Обгон!» позиция всё равно звучит
-  if(moved || s.sayPos && pk) parts.push(['pos', pk ?? '', '.']);
+  if(s.sayPos && pk) parts.push(['pos', pk, '.']);
   if(x.finish) parts.push([x.finish, '.']);
   if(s.sayGap && x.pos !== 1 && x.gap != null){ const g = gapKeys(x.gap); if(g.length) parts.push(g); }
   if(x.blue) parts.push(['blue', '.']);
   if(x.doRivals) for(const r of x.rivals){ const k = rivalKeys(r, s); if(k.length) parts.push(k); }
-  for(const p of x.pits) parts.push([...p, ',', 'pit', '.']);
+  for(const p of x.pits) parts.push([...p]);
   if(x.sayLeader && s.leaderMode !== 'off'){
     if(x.me1) parts.push(['youlead', '.']);
     else if(x.leader != null && x.leader > 0) parts.push([x.leaderKey, ',', ...lapKeys(x.leader), '.']);

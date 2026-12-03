@@ -262,7 +262,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set col"><label class="lbl" for="boost">Громкость голоса <b id="boostVal"></b><small>выше 100 % — для Discord и шлема; системный голос не усиливается</small></label>
         <input type="range" id="boost" min="1" max="4" step="0.25"></div>
       <div class="set col" id="maxVolRow" hidden><button id="maxVol"><svg class="i"><use href="#i-sound"/></svg>Громкость медиа на максимум</button></div>
-      <div class="set col"><span class="lbl" id="rateLbl">Темп времени<small>ускоряются цифры круга и паузы, фразы звучат как записаны; GLaDOS — не быстрее 1.15×</small></span>
+      <div class="set col"><span class="lbl" id="rateLbl">Скорость чтения времени<small>быстрее звучат только цифры круга и паузы, фразы — как записаны<span id="rateGl" hidden>; GLaDOS — не быстрее 1.15×</span></small></span>
         <div class="seg" id="rate" role="radiogroup" aria-labelledby="rateLbl"><button role="radio" data-v="1">1×</button><button role="radio" data-v="1.15">1.15×</button><button role="radio" data-v="1.3">1.3×</button><button role="radio" data-v="1.5">1.5×</button></div></div>
     </div>
 
@@ -271,7 +271,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set col"><label class="lbl" for="mode">Режим озвучки<small>набор настроек «Что говорить» и «Соперники»</small></label><select id="mode"></select></div>
       <div class="set col" id="modeNameRow" hidden><label class="lbl" for="modeName">Название режима</label><input id="modeName" maxlength="30" autocomplete="off"></div>
       <p class="hint" id="modeHint"></p>
-      <div class="gap8"><button id="modeReset" hidden>Сбросить к исходным</button><button id="modeNew">Новый режим из текущих настроек</button><button id="modeDel" hidden>Удалить режим</button></div>
+      <div class="gap8"><button id="modeReset" hidden>Сбросить к исходным</button><button id="modeNew">Сохранить как новый режим</button><button id="modeDel" hidden>Удалить режим</button></div>
     </div>
 
     <div class="card">
@@ -279,13 +279,12 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <div class="set col"><span class="lbl" id="repLbl">Повторов времени круга</span>
         <div class="seg" id="rep" role="radiogroup" aria-labelledby="repLbl"><button role="radio" data-v="1">1</button><button role="radio" data-v="2">2</button><button role="radio" data-v="3">3</button></div></div>
       <div class="set"><span class="lbl" id="lapNumL">Счёт кругов<small>«шесть кругов» перед временем</small></span><button class="sw" role="switch" id="lapNum" aria-labelledby="lapNumL"></button></div>
-      <div class="set col"><span class="lbl" id="lapAsLbl">Своё время<small>«плюс к лучшему» — насколько медленнее своего лучшего круга</small></span>
-        <div class="seg wrap" id="lapAs" role="radiogroup" aria-labelledby="lapAsLbl"><button role="radio" data-v="time">время</button><button role="radio" data-v="delta">плюс к лучшему</button><button role="radio" data-v="both">оба</button><button role="radio" data-v="pb">только лучший</button></div></div>
+      <div class="set col"><span class="lbl" id="lapAsLbl">Время круга<small>разница с лучшим — насколько медленнее твоего лучшего круга: «плюс, ноль, двадцать»</small></span>
+        <div class="seg wrap" id="lapAs" role="radiogroup" aria-labelledby="lapAsLbl"><button role="radio" data-v="time">время</button><button role="radio" data-v="delta">разница с лучшим</button><button role="radio" data-v="both">оба</button><button role="radio" data-v="pb">только рекорды</button></div></div>
       <div class="set"><span class="lbl" id="sayPosL">Позиция</span><button class="sw" role="switch" id="sayPos" aria-labelledby="sayPosL"></button></div>
-      <div class="set"><span class="lbl" id="overtakeL">Обгоны<small>«Обгон! Позиция три», «Тебя обогнали»</small></span><button class="sw" role="switch" id="overtake" aria-labelledby="overtakeL"></button></div>
       <div class="set"><span class="lbl" id="sayGapL">Отставание от лидера</span><button class="sw" role="switch" id="sayGap" aria-labelledby="sayGapL"></button></div>
       <div class="set"><span class="lbl" id="sayPbL">«Твой лучший круг»<small>при личном рекорде</small></span><button class="sw" role="switch" id="sayPb" aria-labelledby="sayPbL"></button></div>
-      <div class="set"><span class="lbl" id="finishL">Финиш<small>«осталось пять минут», «осталась минута»; в гонке на круги — «последний круг»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
+      <div class="set"><span class="lbl" id="finishL">До финиша<small>«осталось пять минут», «осталась минута»; в гонке на круги — «последний круг»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
       <div class="set col"><label class="lbl" for="leaderMode">Время лидера</label><select id="leaderMode">
         <option value="p1best">лучший круг лидера</option>
         <option value="p1last">последний круг лидера</option>
@@ -299,21 +298,21 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
     <div class="card">
       <h2>Соперники</h2>
       <div class="set col"><span class="lbl" id="aheadLbl">Пилот впереди</span>
-        <div class="seg wrap" id="ahead" role="radiogroup" aria-labelledby="aheadLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">отставание</button><button role="radio" data-v="time">время</button><button role="radio" data-v="both">оба</button></div></div>
+        <div class="seg wrap" id="ahead" role="radiogroup" aria-labelledby="aheadLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">разрыв</button><button role="radio" data-v="time">его круг</button><button role="radio" data-v="both">оба</button></div></div>
       <div class="set col"><span class="lbl" id="behindLbl">Пилот позади</span>
-        <div class="seg wrap" id="behind" role="radiogroup" aria-labelledby="behindLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">отставание</button><button role="radio" data-v="time">время</button><button role="radio" data-v="both">оба</button></div></div>
-      <div class="set col"><label class="lbl" for="kartAdd">Номера картов<small>«Отстаёшь от карта двенадцать на …», «Карт двенадцать, время, …»</small></label>
+        <div class="seg wrap" id="behind" role="radiogroup" aria-labelledby="behindLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">разрыв</button><button role="radio" data-v="time">его круг</button><button role="radio" data-v="both">оба</button></div></div>
+      <div class="set col"><label class="lbl" for="kartAdd">Следить за картами<small>голос будет говорить про эти номера: «Карт двенадцать впереди, …», «Карт двенадцать, круг, …»</small></label>
         <div class="krow"><input id="kartAdd" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="номер"><button id="kartAddBtn">Добавить</button></div>
         <div id="kartList"></div></div>
-      <div class="set col"><span class="lbl" id="kartCmpLbl">Сравнивать с картами из списка<small>на трассе — реальный разрыв; по кругам — кто быстрее; по лучшему — только когда у тебя или у него обновился лучший круг</small></span>
+      <div class="set col"><span class="lbl" id="kartCmpLbl">Сравнивать с картами из списка<small>На трассе — разрыв прямо сейчас. Последний круг — кто проехал быстрее. Лучший круг — только когда кто-то улучшился.</small></span>
         <div class="seg wrap" id="kartCmp" role="radiogroup" aria-labelledby="kartCmpLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="last">последний круг</button><button role="radio" data-v="best">лучший круг</button></div></div>
       <div class="set col"><span class="lbl" id="gapByLbl">Разрыв считать<small>на трассе — для гонки, по лучшему кругу — для квалификации</small></span>
         <div class="seg" id="gapBy" role="radiogroup" aria-labelledby="gapByLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="best">по лучшему кругу</button></div></div>
       <div class="set" id="trendRow"><span class="lbl" id="trendL">Как меняется разрыв<small>«Догоняешь, ноль, тридцать», «Догонишь через два круга»</small></span><button class="sw" role="switch" id="trend" aria-labelledby="trendL"></button></div>
-      <div class="set col"><span class="lbl" id="everyLbl">Про соперников — на каждом</span>
-        <div class="seg" id="every" role="radiogroup" aria-labelledby="everyLbl"><button role="radio" data-v="1">круге</button><button role="radio" data-v="2">2-м</button><button role="radio" data-v="3">3-м</button></div></div>
+      <div class="set col"><span class="lbl" id="everyLbl">Про соперников</span>
+        <div class="seg wrap" id="every" role="radiogroup" aria-labelledby="everyLbl"><button role="radio" data-v="1">каждый круг</button><button role="radio" data-v="2">через круг</button><button role="radio" data-v="3">раз в 3 круга</button></div></div>
       <div class="set"><span class="lbl" id="pitsL">Соперник в боксах<small>кто впереди, позади или из списка</small></span><button class="sw" role="switch" id="pits" aria-labelledby="pitsL"></button></div>
-      <div class="set" id="blueRow"><span class="lbl" id="blueL">Лидер догоняет на круг<small>за ~3 секунды до обгона на круг</small></span><button class="sw" role="switch" id="blue" aria-labelledby="blueL"></button></div>
+      <div class="set" id="blueRow"><span class="lbl" id="blueL">Синий флаг<small>лидер сзади, скоро обгонит на круг</small></span><button class="sw" role="switch" id="blue" aria-labelledby="blueL"></button></div>
     </div>
 
     <div class="card">
@@ -339,7 +338,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
     <details class="card dev" id="dev" hidden>
       <summary>Для разработчика</summary>
       <h2>Симулятор заезда</h2>
-      <p class="hint">Фейковый заезд идёт через тот же разбор тайминга, что и настоящий: видно, что и на каком круге прозвучит. Твой карт — номер из «Карт и трасса».</p>
+      <p class="hint">Тестовый заезд: видно, что и на каком круге скажет голос. Твой карт — из «Карт и трасса».</p>
       <div class="set col"><label class="lbl" for="simPlan">Позиции по кругам<small><b>13*10</b> — 10 кругов на 13-м месте, <b>x</b> — круг без связи, <b>r</b> — переподключение без пропуска. Пусто — случайно, без конца.</small></label>
         <input id="simPlan" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="set col"><span class="lbl" id="simEveryLbl">Круг каждые</span>
@@ -347,8 +346,8 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
       <button id="test"><svg class="i"><use href="#i-sim"/></svg><span id="testTxt">Запустить симуляцию</span></button>
       <div class="simlog" id="simLog"></div>
       <h2>Секрет</h2>
-      <p class="hint">GLaDOS снова пропадёт из списка голосов (если выбрана — включится Светик). Открыть заново — удержание «Проверить голос» 5 с, с анимацией и фразой открытия.</p>
-      <div class="gap8"><button id="unlockReset">Выключить GLaDOS</button><button id="devHide">Скрыть «Для разработчика»</button></div>
+      <p class="hint">GLaDOS пропадёт из голосов (если выбрана — включится Светик). Вернуть — держать «Проверить голос» 5 секунд.</p>
+      <div class="gap8"><button id="unlockReset">Спрятать GLaDOS</button><button id="devHide">Скрыть «Для разработчика»</button></div>
     </details>
     <button class="ver" id="ver"></button>
   </section>

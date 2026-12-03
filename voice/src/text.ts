@@ -16,14 +16,13 @@ export function words(n: number, fem = false): string {
 }
 
 export const PHR: Readonly<Record<string, string>> = {leader:'Лидер:', ldbest:'Лучший круг лидера:', ldlast:'Последний круг лидера:', runbest:'Лучший круг заезда:', mybest:'Твой лучший круг!', report1:'Я запишу в свой отчёт твои результаты.', report2:'Их никто не увидит.', pos:'Позиция', best:'Лучший!', youlead:'Ты лидер!', lost:'Нет связи с таймингом.',
-  back:'Связь с таймингом есть.', watch:'Слежу за картом', seen:'Вижу карт', gap:'Отставание', lap1:'круг', lap2:'круга', lap5:'кругов', nolaps:'Кругов пока нет.', setnum:'Укажи номер карта.'};
+  back:'Связь вернулась.', watch:'Слежу за картом', seen:'Вижу карт', gap:'До лидера', lap1:'круг', lap2:'круга', lap5:'кругов', nolaps:'Кругов пока нет.', setnum:'Укажи номер карта.'};
 // Фразы режимов: необязательные фрагменты — пока у голоса их нет, часть фразы с ними молчит целиком
-export const MODE_PHR: Readonly<Record<string, string>> = {ahd:'Впереди', bhd:'Позади', kart:'Карт', catch:'Догоняешь', drop:'Отстаёшь', catchin:'Догонишь через',
-  away:'Отрываешься', chased:'Тебя догоняют', ovt:'Обгон!', ovtd:'Тебя обогнали.', pit:'в боксах', blue:'Лидер догоняет на круг.', lastlap:'Последний круг!',
-  min5:'Осталось пять минут.', min1:'Осталась минута.', plus:'плюс',
-  kdrop:'Отстаёшь от карта', kpass:'Обгоняешь карт', on:'на', kfast:'быстрее на', youfast:'Ты быстрее карта', ktime:'время'};
+export const MODE_PHR: Readonly<Record<string, string>> = {ahd:'Впереди', bhd:'Сзади', kart:'Карт', catch:'Догоняешь', drop:'Отстаёшь', catchin:'Догонишь через',
+  away:'Отрываешься', chased:'Тебя догоняют', pit:'в боксах', ahdpit:'Передний в боксах.', bhdpit:'Задний в боксах.', blue:'Сзади лидер, пропусти.', lastlap:'Последний круг!',
+  min5:'Осталось пять минут.', min1:'Осталась минута.', plus:'плюс', kfast:'быстрее на', kslow:'медленнее на'};
 export const MODE_CLIPS: readonly string[] = Object.keys(MODE_PHR);
-export const HI: Readonly<Record<string, string>> = {hi_svetlana:'Привет! Я Света, и сегодня я твой мэнеджер.', hi_dmitry:'Здравствуй! Я Дима, и сегодня я твой мэнэджер.', hi_radio:'Здарова! Меня вынудили помочь тебе на трассе.',
+export const HI: Readonly<Record<string, string>> = {hi_svetlana:'Привет, я Света! Буду подсказывать тебе на трассе.', hi_dmitry:'Привет, я Дима! Сегодня я считаю твои круги.', hi_radio:'Здарова! Меня вынудили помочь тебе на трассе.',
   hi_glados1:'Голосовой модуль активирован. Начинаем испытание. Постарайся не разочаровать меня сразу.', hi_glados2:'Привет. Я буду считать твои круги. Все. Даже медленные. Особенно медленные.',
   hi_glados3:'Хронометраж готов. Испытуемый — условно готов.', hi_glados4:'Ты выбрал меня. Разумное решение. Первое за сегодня.'};
 export const GL: Readonly<Record<string, string>> = {gl_helmet:'Шлем надет? Хорошо. Наличие мозга внутри шлема проверить не могу.', gl_bones:'Добро пожаловать, мешок с костями. Постарайся вернуться с трассы в том же количестве частей, в каком выехал.',
@@ -104,7 +103,10 @@ export function fmtClock(sec: number): string {
 }
 // Текст фразы для лога симулятора и системного голоса
 export function seqText(seq: Seq): string {
-  return seq.map(k => typeof k === 'number' ? ' … ' : k === ',' ? ',' : k === '.' ? '. ' : ' ' + keyText(k)).join('')
+  let prev = '';
+  // «Карт два Впереди» → «Карт два впереди»: заглавная фразы посреди предложения
+  const word = (k: string): string => { const t = keyText(k), mid = /[а-яё]$/.test(prev); prev = t; return mid ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
+  return seq.map(k => typeof k === 'number' ? (prev = '', ' … ') : k === ',' ? (prev = '', ',') : k === '.' ? (prev = '', '. ') : ' ' + word(k)).join('')
     .replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1').replace(/([,.!?:])[,.]+/g, '$1').trim();
 }
 // Строки для системного TTS: пауза-число и '.' рвут фразу

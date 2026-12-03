@@ -19,7 +19,7 @@ describe('normSay', () => {
   });
   it('каждое поле своим типом', () => {
     const raw = {rep:'1', every:'3', lapAs:'pb', ahead:'both', behind:'gap', gapBy:'best', leaderMode:'best', leaderWhen:'each',
-      lapNum:true, sayPos:false, sayGap:true, sayPb:false, trend:true, overtake:true, pits:true, blue:true, finish:true, kartCmp:'last'};
+      lapNum:true, sayPos:false, sayGap:true, sayPb:false, trend:true, pits:true, blue:true, finish:true, kartCmp:'last'};
     expect(normSay(raw)).toEqual({...raw, rep:1, every:3, karts:[]});
   });
   it('номера картов: пустые и битые выкидываются, what по умолчанию — отставание', () => {
@@ -37,10 +37,10 @@ describe('normSay', () => {
 describe('режимы', () => {
   it('готовые: тренировка, квалификация, гонка, дуэль, тихий', () => {
     expect(Object.values(PRESETS).map(p => p.name)).toEqual(['Тренировка', 'Квалификация', 'Sprint race', 'Iron kart', 'Дуэль', 'Тихий']);
-    expect(PRESETS['race']?.say).toMatchObject({lapNum:true, ahead:'gap', behind:'gap', trend:true, overtake:true, pits:false, blue:true, finish:true, leaderMode:'off'});
+    expect(PRESETS['race']?.say).toMatchObject({lapNum:true, ahead:'gap', behind:'gap', trend:true, pits:false, blue:true, finish:true, leaderMode:'off'});
     expect(PRESETS['iron']?.say).toMatchObject({lapNum:true, sayGap:true, every:2, pits:true});
     expect(PRESETS['quali']?.say).toMatchObject({gapBy:'best', sayGap:true, ahead:'gap'});
-    expect(PRESETS['quiet']?.say).toMatchObject({lapAs:'pb', sayPos:false, overtake:true, finish:true});
+    expect(PRESETS['quiet']?.say).toMatchObject({lapAs:'pb', sayPos:false, finish:true});
     expect(PRESETS['train']?.say).toMatchObject({lapAs:'both', sayPos:false, leaderMode:'off'});
     for(const p of Object.values(PRESETS)) expect(normSay(p.say)).toEqual(p.say);   // все поля валидные
   });
@@ -135,7 +135,7 @@ const txt = (k: ReturnType<typeof rivalKeys>): string => seqText(k);
 describe('фраза про соперника', () => {
   it('впереди/позади: отставание, время, оба', () => {
     expect(txt(rivalKeys(R(), say()))).toBe('Впереди, ноль, восемьдесят.');
-    expect(txt(rivalKeys(R({side:'behind', gap:1200}), say()))).toBe('Позади, один, двадцать.');
+    expect(txt(rivalKeys(R({side:'behind', gap:1200}), say()))).toBe('Сзади, один, двадцать.');
     expect(txt(rivalKeys(R({what:'time'}), say()))).toBe('Впереди, круг, одна, ноль четыре, десять.');
     expect(txt(rivalKeys(R({what:'both'}), say()))).toBe('Впереди, ноль, восемьдесят, круг, одна, ноль четыре, десять.');
     expect(rivalKeys(R({gap:null}), say())).toEqual([]);
@@ -143,19 +143,19 @@ describe('фраза про соперника', () => {
   });
   it('карт из списка: на трассе', () => {
     const k = R({lead:['n2'], kart:true, gap:1340});
-    expect(txt(rivalKeys(k, say()))).toBe('Отстаёшь от карта два на один, тридцать четыре.');
-    expect(txt(rivalKeys({...k, side:'behind'}, say()))).toBe('Обгоняешь карт два на один, тридцать четыре.');
-    expect(txt(rivalKeys({...k, gap:-1}, say()))).toBe('Отстаёшь от карта два на один круг.');
-    expect(txt(rivalKeys({...k, what:'time', lt:65670}, say()))).toBe('Карт два, время, одна, ноль пять, шестьдесят семь.');
-    expect(txt(rivalKeys({...k, what:'both'}, say()))).toBe('Отстаёшь от карта два на один, тридцать четыре. Карт два, время, одна, ноль четыре, десять.');
-    expect(txt(rivalKeys({...k, prev:2000}, say({trend:true})))).toBe('Отстаёшь от карта два на один, тридцать четыре.');   // тренда у списка нет
+    expect(txt(rivalKeys(k, say()))).toBe('Карт два впереди, один, тридцать четыре.');
+    expect(txt(rivalKeys({...k, side:'behind'}, say()))).toBe('Карт два сзади, один, тридцать четыре.');
+    expect(txt(rivalKeys({...k, gap:-1}, say()))).toBe('Карт два впереди, один круг.');
+    expect(txt(rivalKeys({...k, what:'time', lt:65670}, say()))).toBe('Карт два, круг, одна, ноль пять, шестьдесят семь.');
+    expect(txt(rivalKeys({...k, what:'both'}, say()))).toBe('Карт два впереди, один, тридцать четыре. Карт два, круг, одна, ноль четыре, десять.');
+    expect(txt(rivalKeys({...k, prev:2000}, say({trend:true})))).toBe('Карт два впереди, один, тридцать четыре.');   // тренда у списка нет
     expect(rivalKeys({...k, gap:null}, say())).toEqual([]);
     expect(rivalKeys({...k, what:'time', lt:null}, say())).toEqual([]);
   });
   it('карт из списка: по кругам', () => {
     const k = R({lead:['n2'], kart:true, gap:340, cmp:'best'});
     expect(txt(rivalKeys(k, say()))).toBe('Карт два быстрее на ноль, тридцать четыре.');
-    expect(txt(rivalKeys({...k, side:'behind', cmp:'last'}, say()))).toBe('Ты быстрее карта два на ноль, тридцать четыре.');
+    expect(txt(rivalKeys({...k, side:'behind', cmp:'last'}, say()))).toBe('Карт два медленнее на ноль, тридцать четыре.');
   });
   it('как меняется разрыв: впереди', () => {
     const s = say({trend:true});
@@ -172,12 +172,12 @@ describe('фраза про соперника', () => {
   });
   it('как меняется разрыв: позади', () => {
     const s = say({trend:true});
-    expect(txt(rivalKeys(R({side:'behind', gap:800, prev:1100}), s))).toBe('Позади, ноль, восемьдесят. Тебя догоняют, ноль, тридцать.');
-    expect(txt(rivalKeys(R({side:'behind', gap:1100, prev:800}), s))).toBe('Позади, один, десять. Отрываешься, ноль, тридцать.');
+    expect(txt(rivalKeys(R({side:'behind', gap:800, prev:1100}), s))).toBe('Сзади, ноль, восемьдесят. Тебя догоняют, ноль, тридцать.');
+    expect(txt(rivalKeys(R({side:'behind', gap:1100, prev:800}), s))).toBe('Сзади, один, десять. Отрываешься, ноль, тридцать.');
   });
 });
 
-const L = (o: Partial<LapInfo> = {}): LapInfo => ({n:6, lt:64320, pb:false, prevBest:null, pos:3, prevPos:null, gap:null, me1:false, leader:null, sayLeader:false,
+const L = (o: Partial<LapInfo> = {}): LapInfo => ({n:6, lt:64320, pb:false, prevBest:null, pos:3, gap:null, me1:false, leader:null, sayLeader:false,
   leaderKey:'ldbest', taunt:null, rivals:[], doRivals:true, pits:[], blue:false, finish:null, ...o});
 const line = (s: Say, x: LapInfo): string => seqText(lapSeq(s, x).flat());
 describe('фраза на круге', () => {
@@ -204,20 +204,11 @@ describe('фраза на круге', () => {
     expect(line(say({rep:1, sayPos:false, lapAs:'pb'}), x)).toBe('');
     expect(line(say({rep:1, sayPos:false, lapAs:'pb'}), L({pb:true}))).toBe('одна, ноль четыре, тридцать два. Твой лучший круг!');
   });
-  it('обгоны вместо позиции', () => {
-    const s = say({rep:1, overtake:true});
-    expect(line(s, L({pos:2, prevPos:3}))).toBe('одна, ноль четыре, тридцать два. Обгон! Позиция два.');
-    expect(line(s, L({pos:4, prevPos:3}))).toBe('одна, ноль четыре, тридцать два. Тебя обогнали. Позиция четыре.');
-    expect(line(s, L({pos:3, prevPos:3}))).toBe('одна, ноль четыре, тридцать два. Позиция три.');
-    expect(line(say({rep:1, overtake:true, sayPos:false}), L({pos:3, prevPos:3}))).toBe('одна, ноль четыре, тридцать два.');
-    expect(line(say({rep:1}), L({pos:2, prevPos:3}))).toBe('одна, ноль четыре, тридцать два. Позиция два.');   // выключено
-    expect(line(s, L({pos:2, prevPos:0}))).toBe('одна, ноль четыре, тридцать два. Позиция два.');
-  });
   it('порядок: время, приколдес, рекорд, позиция, финиш, лидер-отставание, синий, соперники, боксы, лидер', () => {
     const s = say({rep:1, sayGap:true});
-    const x = L({pb:true, taunt:['report1', '.'], finish:'min1', gap:1500, blue:true, rivals:[R()], pits:[['bhd']], sayLeader:true, leader:63000});
+    const x = L({pb:true, taunt:['report1', '.'], finish:'min1', gap:1500, blue:true, rivals:[R()], pits:[['bhdpit', '.']], sayLeader:true, leader:63000});
     expect(line(s, x)).toBe('одна, ноль четыре, тридцать два. Я запишу в свой отчёт твои результаты. Твой лучший круг! Позиция три. Осталась минута. '
-      + 'Отставание, один, пятьдесят. Лидер догоняет на круг. Впереди, ноль, восемьдесят. Позади, в боксах. Лучший круг лидера: одна, ноль три, ноль ноль.');
+      + 'До лидера, один, пятьдесят. Сзади лидер, пропусти. Впереди, ноль, восемьдесят. Задний в боксах. Лучший круг лидера: одна, ноль три, ноль ноль.');
   });
   it('соперники — только на нужном круге; лидер и «ты лидер»', () => {
     expect(line(say({rep:1, sayPos:false}), L({rivals:[R()], doRivals:false}))).toBe('одна, ноль четыре, тридцать два.');

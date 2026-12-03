@@ -57,7 +57,7 @@ describe('Голос круга: заезд', () => {
     expect(tts.filter(t => t === 'Нет связи с таймингом.')).toHaveLength(1);
     const w = sockets.at(-1); if(!w) throw new Error();
     w.onopen?.();
-    expect(tts.at(-1)).toBe('Связь с таймингом есть.');
+    expect(tts.at(-1)).toBe('Связь вернулась.');
     const row = (lap: number, last: number) => ({1: 2, 3: 12, 4: 'Я', 6: 64000, 10: last, 13: lap, 14: 1500});
     w.onmessage?.({data: JSON.stringify({command: 'clear', 104: 'Заезд 3', 105: 'Гонка', 108: 'finishByTime', 101: 600,
       results: {'1': {1: 1, 3: 5, 4: 'Лидер', 6: 63000, 10: 63500, 13: 3}, '2': row(3, 64500)}})});

@@ -27,7 +27,7 @@ const save = (): void => saveCfg(cfg);
 interface Lap {
   cid: string; epoch: number; taunt: string | null; run: string; n: number | null; lt: number; pos: number | null;
   gap: number | null; best: number | null; pb: boolean; leader: number | null; me1: boolean; sayLeader: boolean; at: number;
-  prevPos: number | null; prevBest: number | null; rivals: Rival[]; doRivals: boolean; pits: string[][]; blue: boolean; finish: FinishCue | null;
+  prevBest: number | null; rivals: Rival[]; doRivals: boolean; pits: string[][]; blue: boolean; finish: FinishCue | null;
 }
 let running = false, last: Lap | null = null;
 const laps: Lap[] = [];
@@ -388,7 +388,7 @@ const KC = {
     const s = sayOf(cfg), me = Object.entries(this.comp).find(([, x]) => isMe(x));
     if(!s.pits || !me || me[0] === cid) return;
     const k = s.karts.find(k => sameKart(str(c[F.NUM]), k.num)), d = num(c[F.POS]) - num(me[1][F.POS]);
-    const who = k ? ['kart', ...kartKeys(k.num)] : d === -1 ? ['ahd'] : d === 1 ? ['bhd'] : null;
+    const who = k ? ['kart', ...kartKeys(k.num), ',', 'pit', '.'] : d === -1 ? ['ahdpit', '.'] : d === 1 ? ['bhdpit', '.'] : null;
     if(who) this.pitQ.push(who);
   },
   rivals(cid: string, s: Say): Rival[] {
@@ -445,7 +445,7 @@ const KC = {
     pushLap({cid, epoch:this.epoch, taunt, run:this.run, n, lt, pos, gap:numOrNull(c[F.DIFF]), best,
       pb: best != null && best > 0 && lt <= best && (n != null ? n > 1 : laps.some(l => l.run === this.run)),
       leader:j.leader, me1:j.me1, sayLeader: s.leaderWhen !== 'new' || j.fresh, at: Date.now(),
-      prevPos: same ? last?.pos ?? null : null, prevBest: same ? last?.best ?? null : null,
+      prevBest: same ? last?.best ?? null : null,
       rivals: this.rivals(cid, s), doRivals: s.every <= 1 || n == null || n % s.every === 0,
       pits: this.pitQ.splice(0), blue: this.blue(cid, n, s), finish: this.finish(s)});
   },
@@ -460,7 +460,7 @@ function pushLap(lap: Lap): void {
   last = lap; laps.unshift(lap); if(laps.length > 60) laps.pop();
   announce(lap); Keep.meta(); ui();
 }
-function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null, prevPos:null, pits:[], blue:false, finish:null}); else Voice.say(['nolaps', '.']); }
+function repeatLast(): void { if(last) announce({...last, sayLeader:true, taunt:null, pits:[], blue:false, finish:null}); else Voice.say(['nolaps', '.']); }
 window.repeatLast = repeatLast;   // зовёт Android-приложение по кнопке наушников
 
 /* ---------- Симулятор: фейковый заезд через настоящий разбор KC (json → diff → lap → Streak → announce) ---------- */
@@ -733,6 +733,7 @@ function ui(): void {
   $('#go').className = 'go' + (running ? ' stop' : '');
   $('#testTxt').textContent = Sim.on ? 'Остановить симуляцию' : 'Запустить симуляцию';
   $('#kNum').textContent = cfg.num || '—';
+  $('#rateGl').hidden = !Secret.open();
   $('#kartLinkTxt').textContent = 'Карт ' + (cfg.num || '—') + ' · ' + where;
   const me = Object.values(KC.comp).find(isMe);
   $('#lap').textContent = last ? fmt(last.lt) : me && num(me[F.LAST1]) > 0 ? fmt(num(me[F.LAST1])) : '-:--.--';

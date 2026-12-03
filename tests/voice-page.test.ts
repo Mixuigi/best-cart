@@ -119,6 +119,7 @@ describe('Голос круга: страница', () => {
     await boot({voice: 'nn:glados'}, {});
     expect(localStorage.getItem('lapvoice.glados')).toBeNull();
     expect(voices()).not.toContain('nn:glados');
+    expect($('#rateGl').hidden).toBe(true);     // подсказка про темп не выдаёт секрет
     expect(sel('#voice').value).toBe('nn:svetlana');
     expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:svetlana');
   });
@@ -135,7 +136,9 @@ describe('Голос круга: страница', () => {
     expect(heard()).toHaveLength(1);
     expect(heard()[0]).toMatch(/^(hi_glados[1-4]|gl_back[1-3])$/);
     expect($('#tauntRow').hidden).toBe(false);
+    expect($('#rateGl').hidden).toBe(false);
     $('#unlockReset').click();
+    expect($('#rateGl').hidden).toBe(true);
     expect(voices()).not.toContain('nn:glados');
     expect(sel('#voice').value).toBe('nn:svetlana');
     expect(localStorage.getItem('lapvoice.glados')).toBeNull();

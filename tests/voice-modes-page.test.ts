@@ -26,7 +26,6 @@ describe('режимы: экран', () => {
     pickMode('race');
     expect(saved()['mode']).toBe('race');
     expect(on('#ahead [data-v="gap"]')).toBe('true');
-    expect(on('#overtake')).toBe('true');
     expect($('#modeHint').textContent).toContain('Готовый режим');
     expect($('#modeNameRow').hidden).toBe(true);
     expect($('#trendRow').hidden).toBe(false);
@@ -109,14 +108,14 @@ describe('режимы: заезд', () => {
     expect(l[2]).not.toContain('Карт два');
   });
 
-  it('гонка: впереди/позади, обгон, в логе симулятора', async () => {
+  it('гонка: впереди/позади, в логе симулятора', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4 4', mode: 'race'}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     const l = log().join('\n');
-    expect(l).toContain('«один круг. одна, ноль пять, двадцать пять. Позиция пять. Впереди, один, семьдесят. Позади, один, семьдесят.»');
-    expect(l).toContain('Обгон! Позиция четыре. Впереди, один, семьдесят. Догоняешь, один, семьдесят. Догонишь через один круг. Позади, один, семьдесят.');
+    expect(l).toContain('«один круг. одна, ноль пять, двадцать пять. Позиция пять. Впереди, один, семьдесят. Сзади, один, семьдесят.»');
+    expect(l).toContain('Позиция четыре. Впереди, один, семьдесят. Догоняешь, один, семьдесят. Догонишь через один круг. Сзади, один, семьдесят.');
     expect(l.split('Догоняешь')).toHaveLength(2);        // только после обгона: новый передний был на 3.40 впереди
   });
 
@@ -127,7 +126,6 @@ describe('режимы: заезд', () => {
     await vi.advanceTimersByTimeAsync(13000);
     const h = heard();
     expect(h).not.toContain('ahd');
-    expect(h).not.toContain('ovt');
     expect(h.slice(4)).toEqual(['n1', 'lap1', 'f1', 'z5', 'n25', 'pos', 'n5', 'n2', 'lap2', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
   });
 
@@ -136,6 +134,6 @@ describe('режимы: заезд', () => {
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}], pits: true}}}}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
-    expect(log().join('\n')).toContain('Отстаёшь от карта два на пять, десять. Карт два, время, одна, ноль четыре, шестьдесят пять.');
+    expect(log().join('\n')).toContain('Карт два впереди, пять, десять. Карт два, круг, одна, ноль четыре, шестьдесят пять.');
   });
 });
