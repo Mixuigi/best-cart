@@ -58,7 +58,7 @@ const html = readFileSync(root + 'index.html', 'utf8');
 export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise<void> {
   vi.resetModules();
   document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, '');
-  localStorage.setItem('lapvoice.v1', JSON.stringify({keep: 0, simEvery: 1, ...cfg}));
+  localStorage.setItem('lapvoice.v1', JSON.stringify({keep: 0, simEvery: 1, sayPos: true, sayPb: true, leaderMode: 'p1best', ...cfg}));   // прежние умолчания — сценарии писались под них
   for(const [k, v] of Object.entries(env.store ?? {})) localStorage.setItem(k, v);
   Object.assign(globalThis, {AudioContext: FakeCtx, AudioBuffer: FakeBuffer});
   vi.stubGlobal('fetch', (url: string) => {

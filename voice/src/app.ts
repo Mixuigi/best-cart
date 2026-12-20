@@ -7,6 +7,7 @@ import {loadCfg, normCfg, saveCfg, sayOf, type BoolKey, type Cfg} from './cfg.js
 import {F, KC_WS, finishCue, isMsg, judgeLeader, num, runClock, str, type Comp, type FinishCue, type Msg, type RunState, type SaidLeader, type Val} from './kc.js';
 import {PRESETS, SAY_BOOLS, modeIds, modeName, normSay, sameSay, type Say} from './modes.js';
 import {bestGap, lapSeq, newHist, trackGap, type Rival} from './lapsay.js';
+import {HELP} from './help.js';
 import {parsePlan, type PlanStep} from './plan.js';
 import {VOICES, type VoiceDef} from './voices.js';
 import {stretch} from './stretch.js';
@@ -803,6 +804,43 @@ function renderKarts(s: Say): void {
     <button class="kdel" data-del="${i}" aria-label="Убрать карт ${esc(k.num)}">✕</button></div>`).join('')
     || '<p class="hint">Пока никого. Добавь номер соперника или напарника.</p>';
 }
+/* ---------- Справка: «?» у настройки → лист с описанием и примерами (говорит выбранный голос); подсказка о «?» — один раз ---------- */
+const HELP_TIP = 'lapvoice.tipHelp';
+const Help = {
+  cur: null as string | null,
+  init(): void {
+    for(const row of document.querySelectorAll<HTMLElement>('[data-help]')){
+      const k = row.dataset['help'] ?? '', h = HELP[k], lbl = row.querySelector<HTMLElement>('.lbl');
+      if(!h || !lbl) continue;
+      const wrap = document.createElement('div'), b = document.createElement('button');
+      wrap.className = 'lrow'; b.className = 'qh'; b.type = 'button'; b.textContent = '?'; b.dataset['h'] = k; b.setAttribute('aria-label', 'Что это: ' + h.t);
+      lbl.replaceWith(wrap); wrap.append(b, lbl);
+    }
+    $('#tabSet').addEventListener('click', e => { const b = closestData(e, 'data-h'); if(b) this.open(b.dataset['h'] ?? ''); });
+    $('#helpOk').onclick = () => this.close();
+    $('#help').onclick = e => { if(e.target === e.currentTarget) this.close(); };
+    $('#helpEx').onclick = e => {
+      const x = this.cur ? HELP[this.cur]?.ex[Number(closestData(e, 'data-ex')?.dataset['ex'])] : null;
+      if(x?.seq){ Voice.cancel(); void Clips.audio().resume(); Voice.say(x.seq); }
+    };
+    addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#help').hidden) this.close(); });
+    $('#helpTipOk').onclick = () => this.tipDone();
+    $('#helpTip').hidden = store.get(HELP_TIP) === '1';
+  },
+  open(k: string): void {
+    const h = HELP[k]; if(!h) return;
+    this.cur = k; this.tipDone();
+    $('#helpT').textContent = h.t; $('#helpD').textContent = h.d;
+    const miss = Voice.neural() && h.ex.some(x => x.seq?.some(q => typeof q === 'string' && q !== ',' && q !== '.' && !Clips.buf[q]));
+    $('#helpMiss').hidden = !miss;
+    $('#helpMiss').textContent = `У голоса «${curVoice()?.name ?? ''}» часть этих фраз ещё не записана — в заезде они промолчат.`;
+    $('#helpEx').innerHTML = h.ex.map((x, i) => `<div class="ex${x.seq ? '' : ' mute'}"><button class="play" data-ex="${i}" aria-label="Послушать: ${esc(x.when)}">▶</button>`
+      + `<div><b>${esc(x.when)}</b><span>${x.seq ? esc(seqText(x.seq)) : 'голос молчит'}</span></div></div>`).join('');
+    $('#help').hidden = false; $('#helpOk').focus();
+  },
+  close(): void { Voice.cancel(); $('#help').hidden = true; this.cur = null; },
+  tipDone(): void { store.set(HELP_TIP, '1'); $('#helpTip').hidden = true; }
+};
 function syncControls(): void {
   const s = sayOf(cfg);
   for(const id of SEGS) mark($('#' + id), String(id === 'rate' ? voiceRate() : cfg[id]));
@@ -872,6 +910,7 @@ function bind(): void {
   $('#layoutBtn').onclick = () => { store.set(LAYOUT_KEY, onePage() ? null : 'one'); tipDone(); layout(); };
   $('#layoutTipOk').onclick = tipDone;
   $('#layoutTip').hidden = store.get(TIP_KEY) === '1';
+  Help.init();
   const showBoost = (): void => { $('#boostVal').textContent = Math.round(cfg.boost * 100) + ' %'; };
   $in('#boost').value = String(cfg.boost);
   $('#boost').addEventListener('input', () => { cfg.boost = +$in('#boost').value; showBoost(); });

@@ -14,18 +14,20 @@ export interface Say {
 export type SayBool = 'lapNum' | 'sayPos' | 'sayGap' | 'sayPb' | 'trend' | 'blue' | 'finish';
 export const SAY_BOOLS: readonly SayBool[] = ['lapNum', 'sayPos', 'sayGap', 'sayPb', 'trend', 'blue', 'finish'];
 
-export const DEF_SAY: Readonly<Say> = {rep:2, lapNum:false, sayPos:true, sayGap:false, sayPb:true, leaderMode:'p1best', leaderWhen:'new',
+// по умолчанию — только время круга (решение пользователя 2026-12-20)
+export const DEF_SAY: Readonly<Say> = {rep:2, lapNum:false, sayPos:false, sayGap:false, sayPb:false, leaderMode:'off', leaderWhen:'new',
   lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], kartCmp:'last', blue:false, finish:false};
 
+const BASE: Readonly<Say> = {...DEF_SAY, sayPos:true, sayPb:true, leaderMode:'p1best'};   // готовые режимы — от прежних умолчаний, чтобы не изменились
 const OFF = {sayPos:false, sayGap:false, leaderMode:'off', ahead:'off', behind:'off', trend:false, blue:false} as const;
 export const PRESETS: Readonly<Record<string, {name: string; say: Readonly<Say>}>> = {
-  train: {name:'Тренировка', say:{...DEF_SAY, ...OFF, rep:1, lapAs:'both', finish:true}},
-  quali: {name:'Квалификация', say:{...DEF_SAY, rep:1, gapBy:'best', sayGap:true, ahead:'gap', finish:true}},
+  train: {name:'Тренировка', say:{...BASE, ...OFF, rep:1, lapAs:'both', finish:true}},
+  quali: {name:'Квалификация', say:{...BASE, rep:1, gapBy:'best', sayGap:true, ahead:'gap', finish:true}},
   // форматы SWS (Sodi World Series): спринт — короткий заезд без пит-стопов, Iron Kart — долгий одиночный, соперники реже, отставание от лидера
-  race:  {name:'Sprint race', say:{...DEF_SAY, ...OFF, rep:1, lapNum:true, sayPos:true, ahead:'gap', behind:'gap', trend:true, blue:true, finish:true}},
-  iron:  {name:'Iron kart', say:{...DEF_SAY, ...OFF, rep:1, lapNum:true, sayPos:true, sayGap:true, ahead:'gap', behind:'gap', trend:true, every:2, blue:true, finish:true}},
-  duel:  {name:'Дуэль', say:{...DEF_SAY, ...OFF, rep:1, trend:true, finish:true}},
-  quiet: {name:'Тихий', say:{...DEF_SAY, ...OFF, rep:1, lapAs:'pb', finish:true}},
+  race:  {name:'Sprint race', say:{...BASE, ...OFF, rep:1, lapNum:true, sayPos:true, ahead:'gap', behind:'gap', trend:true, blue:true, finish:true}},
+  iron:  {name:'Iron kart', say:{...BASE, ...OFF, rep:1, lapNum:true, sayPos:true, sayGap:true, ahead:'gap', behind:'gap', trend:true, every:2, blue:true, finish:true}},
+  duel:  {name:'Дуэль', say:{...BASE, ...OFF, rep:1, trend:true, finish:true}},
+  quiet: {name:'Тихий', say:{...BASE, ...OFF, rep:1, lapAs:'pb', finish:true}},
 };
 
 const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => all.find(x => x === v) ?? d;

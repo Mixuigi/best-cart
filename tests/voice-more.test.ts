@@ -51,8 +51,8 @@ describe('голоса', () => {
 
 describe('настройки по умолчанию', () => {
   it('DEF', () => {
-    expect(DEF).toEqual({num:'', track:'da5ce291c3fbb8feb31d79bdee1a00b7', rep:2, leaderMode:'p1best', leaderWhen:'new', sayPos:true, sayGap:false,
-      sayTaunt:true, sayPb:true, sayConn:true, voice:'nn:dmitry', rate:1, keep:2, board:false, boost:1, simPlan:'13*4 5 13*6 r 9*2 x*2 13*5', simEvery:1,
+    expect(DEF).toEqual({num:'', track:'da5ce291c3fbb8feb31d79bdee1a00b7', rep:2, leaderMode:'off', leaderWhen:'new', sayPos:false, sayGap:false,
+      sayTaunt:true, sayPb:false, sayConn:true, voice:'nn:dmitry', rate:1, keep:2, board:false, boost:1, simPlan:'13*4 5 13*6 r 9*2 x*2 13*5', simEvery:1,
       lapNum:false, lapAs:'time', ahead:'off', behind:'off', gapBy:'track', trend:false, every:1, karts:[], kartCmp:'last', blue:false, finish:false, mode:'', modes:{}});
   });
   it('каждое поле читается своим типом', () => {

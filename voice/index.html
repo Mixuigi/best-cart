@@ -133,6 +133,21 @@ input[type=range]{width:100%;min-height:48px;padding:0;border:0;background:none;
 .krow>b{min-width:36px;font-size:18px}
 .seg.wrap button{flex:1 1 auto;white-space:normal;line-height:1.1;padding:0 3px;font-size:14px}
 .kdel{flex:none;min-width:48px;padding:0}
+/* справка по настройке: «?» слева от названия, снизу — лист с описанием и примерами */
+.lrow{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.qh{flex:none;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:none;border:2px solid var(--accLine);color:var(--accT);font-weight:700;font-size:17px;line-height:1}
+.tip.l::before{display:none}
+.tip .qh.mini{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:24px;font-size:14px;border-color:var(--onAcc);color:var(--onAcc);vertical-align:middle}
+.sheetbg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:640px;max-height:85vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.sheet h3{margin:0;font-size:20px}
+.sheet p{margin:0;line-height:1.4}
+.exs{display:flex;flex-direction:column;gap:8px}
+.ex{display:flex;gap:10px;align-items:center;padding:8px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.ex .play{flex:none;width:52px;padding:0;background:var(--acc);color:var(--onAcc);border-color:var(--accLine);font-size:20px}
+.ex div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ex b{font-size:14px;color:var(--dim);font-weight:700}
+.ex.mute .play{visibility:hidden}
 .seg button[aria-checked=true]{background:var(--acc);color:var(--onAcc);font-weight:700;box-shadow:inset 0 0 0 1px var(--accLine)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 10px}
 .chip{min-height:48px;padding:0 12px;font-size:16px;border-radius:12px}
@@ -239,13 +254,14 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
   <!-- ================= Настройки ================= -->
   <section class="tab" id="tabSet" role="tabpanel" aria-labelledby="navSet" hidden>
     <h1>Настройки</h1>
+    <div class="tip l" id="helpTip" role="note" hidden><b>Не помнишь, что это?</b><span>Жми <span class="qh mini" aria-hidden="true">?</span> слева от настройки: что она делает и примеры — их можно послушать.</span><button id="helpTipOk">Понятно</button></div>
 
     <div class="card" id="secKart">
       <h2>Карт и трасса</h2>
-      <div class="set"><label class="lbl" for="num">Номер карта<small>в марафоне — номер команды</small></label>
+      <div data-help="num" class="set"><label class="lbl" for="num">Номер карта<small>в марафоне — номер команды</small></label>
         <input class="num" id="num" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6"></div>
       <div class="chips" id="chips"></div>
-      <div class="set"><span class="lbl">Трасса</span><b class="cur" id="trackCur"></b></div>
+      <div data-help="track" class="set"><span class="lbl">Трасса</span><b class="cur" id="trackCur"></b></div>
       <div class="set col">
         <label class="lbl" for="trackQ">Другая трасса</label>
         <input id="trackQ" type="search" placeholder="Поиск: название, город…" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -257,72 +273,76 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
 
     <div class="card">
       <h2>Голос и звук</h2>
-      <div class="set col"><label class="lbl" for="voice">Голос</label><select id="voice"></select></div>
+      <div data-help="voice" class="set col"><label class="lbl" for="voice">Голос</label><select id="voice"></select></div>
       <div class="set col"><button id="testV" class="holdable"><svg class="i"><use href="#i-sound"/></svg><span>Проверить голос</span></button></div>
-      <div class="set col"><label class="lbl" for="boost">Громкость голоса <b id="boostVal"></b><small>выше 100 % — для Discord и шлема; системный голос не усиливается</small></label>
+      <div data-help="boost" class="set col"><label class="lbl" for="boost">Громкость голоса <b id="boostVal"></b><small>выше 100 % — для Discord и шлема; системный голос не усиливается</small></label>
         <input type="range" id="boost" min="1" max="4" step="0.25"></div>
       <div class="set col" id="maxVolRow" hidden><button id="maxVol"><svg class="i"><use href="#i-sound"/></svg>Громкость медиа на максимум</button></div>
-      <div class="set col"><span class="lbl" id="rateLbl">Скорость чтения времени<small>быстрее звучат только цифры круга и паузы, фразы — как записаны<span id="rateGl" hidden>; GLaDOS — не быстрее 1.15×</span></small></span>
+      <div data-help="rate" class="set col"><span class="lbl" id="rateLbl">Скорость чтения времени<small>быстрее звучат только цифры круга и паузы, фразы — как записаны<span id="rateGl" hidden>; GLaDOS — не быстрее 1.15×</span></small></span>
         <div class="seg" id="rate" role="radiogroup" aria-labelledby="rateLbl"><button role="radio" data-v="1">1×</button><button role="radio" data-v="1.15">1.15×</button><button role="radio" data-v="1.3">1.3×</button><button role="radio" data-v="1.5">1.5×</button></div></div>
     </div>
 
     <div class="card" id="secMode">
       <h2>Режим</h2>
-      <div class="set col"><label class="lbl" for="mode">Режим озвучки<small>набор настроек «Что говорить» и «Соперники»</small></label><select id="mode"></select></div>
+      <div data-help="mode" class="set col"><label class="lbl" for="mode">Режим озвучки<small>набор настроек «Твой круг», «Место в заезде», «Соперники» и «Предупреждения»</small></label><select id="mode"></select></div>
       <div class="set col" id="modeNameRow" hidden><label class="lbl" for="modeName">Название режима</label><input id="modeName" maxlength="30" autocomplete="off"></div>
       <p class="hint" id="modeHint"></p>
       <div class="gap8"><button id="modeReset" hidden>Сбросить к исходным</button><button id="modeNew">Сохранить как новый режим</button><button id="modeDel" hidden>Удалить режим</button></div>
     </div>
 
     <div class="card">
-      <h2>Что говорить</h2>
-      <div class="set col"><span class="lbl" id="repLbl">Повторов времени круга</span>
+      <h2>Твой круг</h2>
+      <div data-help="rep" class="set col"><span class="lbl" id="repLbl">Повторов времени круга</span>
         <div class="seg" id="rep" role="radiogroup" aria-labelledby="repLbl"><button role="radio" data-v="1">1</button><button role="radio" data-v="2">2</button><button role="radio" data-v="3">3</button></div></div>
-      <div class="set"><span class="lbl" id="lapNumL">Счёт кругов<small>«шесть кругов» перед временем</small></span><button class="sw" role="switch" id="lapNum" aria-labelledby="lapNumL"></button></div>
-      <div class="set col"><span class="lbl" id="lapAsLbl">Время круга<small>разница с лучшим — насколько медленнее твоего лучшего круга: «Ты медленнее лучшего на, ноль, двадцать»</small></span>
+      <div data-help="lapAs" class="set col"><span class="lbl" id="lapAsLbl">Время круга<small>разница с лучшим — насколько медленнее твоего лучшего круга: «Ты медленнее лучшего на, ноль, двадцать»</small></span>
         <div class="seg wrap" id="lapAs" role="radiogroup" aria-labelledby="lapAsLbl"><button role="radio" data-v="time">время</button><button role="radio" data-v="delta">разница с лучшим</button><button role="radio" data-v="both">оба</button><button role="radio" data-v="pb">только рекорды</button></div></div>
-      <div class="set"><span class="lbl" id="sayPosL">Позиция</span><button class="sw" role="switch" id="sayPos" aria-labelledby="sayPosL"></button></div>
-      <div class="set"><span class="lbl" id="sayGapL">Отставание от лидера</span><button class="sw" role="switch" id="sayGap" aria-labelledby="sayGapL"></button></div>
-      <div class="set"><span class="lbl" id="sayPbL">«Твой лучший круг»<small>при личном рекорде</small></span><button class="sw" role="switch" id="sayPb" aria-labelledby="sayPbL"></button></div>
-      <div class="set"><span class="lbl" id="finishL">До финиша<small>в заезде на время: «осталось пять минут», «осталась минута»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
-      <div class="set col"><label class="lbl" for="leaderMode">Время лидера</label><select id="leaderMode">
+      <div data-help="lapNum" class="set"><span class="lbl" id="lapNumL">Счёт кругов<small>«Проехал шесть кругов» перед временем</small></span><button class="sw" role="switch" id="lapNum" aria-labelledby="lapNumL"></button></div>
+      <div data-help="sayPb" class="set"><span class="lbl" id="sayPbL">«Твой лучший круг»<small>при личном рекорде</small></span><button class="sw" role="switch" id="sayPb" aria-labelledby="sayPbL"></button></div>
+    </div>
+
+    <div class="card">
+      <h2>Место в заезде</h2>
+      <div data-help="sayPos" class="set"><span class="lbl" id="sayPosL">Позиция</span><button class="sw" role="switch" id="sayPos" aria-labelledby="sayPosL"></button></div>
+      <div data-help="sayGap" class="set"><span class="lbl" id="sayGapL">Отставание от лидера</span><button class="sw" role="switch" id="sayGap" aria-labelledby="sayGapL"></button></div>
+      <div data-help="leaderMode" class="set col"><label class="lbl" for="leaderMode">Время лидера</label><select id="leaderMode">
         <option value="p1best">лучший круг лидера</option>
         <option value="p1last">последний круг лидера</option>
         <option value="best">лучший круг заезда</option>
         <option value="off">не говорить</option>
       </select></div>
-      <div class="set col" id="leaderWhenRow"><span class="lbl" id="leaderWhenLbl">Когда говорить лидера</span>
+      <div data-help="leaderWhen" class="set col" id="leaderWhenRow"><span class="lbl" id="leaderWhenLbl">Когда говорить лидера</span>
         <div class="seg" id="leaderWhen" role="radiogroup" aria-labelledby="leaderWhenLbl"><button role="radio" data-v="new">когда улучшил</button><button role="radio" data-v="each">каждый круг</button></div></div>
     </div>
 
     <div class="card">
       <h2>Соперники</h2>
-      <div class="set col"><span class="lbl" id="aheadLbl">Пилот впереди</span>
+      <div data-help="ahead" class="set col"><span class="lbl" id="aheadLbl">Пилот впереди</span>
         <div class="seg wrap" id="ahead" role="radiogroup" aria-labelledby="aheadLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">разрыв</button><button role="radio" data-v="time">его круг</button><button role="radio" data-v="both">оба</button></div></div>
-      <div class="set col"><span class="lbl" id="behindLbl">Пилот позади</span>
+      <div data-help="behind" class="set col"><span class="lbl" id="behindLbl">Пилот позади</span>
         <div class="seg wrap" id="behind" role="radiogroup" aria-labelledby="behindLbl"><button role="radio" data-v="off">нет</button><button role="radio" data-v="gap">разрыв</button><button role="radio" data-v="time">его круг</button><button role="radio" data-v="both">оба</button></div></div>
-      <div class="set col"><label class="lbl" for="kartAdd">Следить за картами<small>голос будет говорить про эти номера: «Карт двенадцать, последний круг быстрее твоего на, …», «Карт двенадцать, его круг, …»</small></label>
+      <div data-help="gapBy" class="set col"><span class="lbl" id="gapByLbl">Разрыв считать<small>на трассе — для гонки, по лучшему кругу — для квалификации</small></span>
+        <div class="seg" id="gapBy" role="radiogroup" aria-labelledby="gapByLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="best">по лучшему кругу</button></div></div>
+      <div data-help="trend" class="set" id="trendRow"><span class="lbl" id="trendL">Как меняется разрыв<small>«Догоняешь пилота впереди на, ноль, тридцать, за круг», «Догонишь через два круга»</small></span><button class="sw" role="switch" id="trend" aria-labelledby="trendL"></button></div>
+      <div data-help="karts" class="set col"><label class="lbl" for="kartAdd">Следить за картами<small>голос будет говорить про эти номера: «Карт двенадцать, последний круг быстрее твоего на, …», «Карт двенадцать, его круг, …»</small></label>
         <div class="krow"><input id="kartAdd" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="номер"><button id="kartAddBtn">Добавить</button></div>
         <div id="kartList"></div></div>
-      <div class="set col"><span class="lbl" id="kartCmpLbl">Сравнивать с картами из списка<small>Последний круг — кто проехал быстрее. Лучший круг — только когда кто-то улучшился.</small></span>
+      <div data-help="kartCmp" class="set col"><span class="lbl" id="kartCmpLbl">Сравнивать с картами из списка<small>Последний круг — кто проехал быстрее. Лучший круг — только когда кто-то улучшился.</small></span>
         <div class="seg wrap" id="kartCmp" role="radiogroup" aria-labelledby="kartCmpLbl"><button role="radio" data-v="last">последний круг</button><button role="radio" data-v="best">лучший круг</button></div></div>
-      <div class="set col"><span class="lbl" id="gapByLbl">Разрыв считать<small>на трассе — для гонки, по лучшему кругу — для квалификации</small></span>
-        <div class="seg" id="gapBy" role="radiogroup" aria-labelledby="gapByLbl"><button role="radio" data-v="track">на трассе</button><button role="radio" data-v="best">по лучшему кругу</button></div></div>
-      <div class="set" id="trendRow"><span class="lbl" id="trendL">Как меняется разрыв<small>«Догоняешь пилота впереди на, ноль, тридцать, за круг», «Догонишь через два круга»</small></span><button class="sw" role="switch" id="trend" aria-labelledby="trendL"></button></div>
-      <div class="set col"><span class="lbl" id="everyLbl">Про соперников</span>
+      <div data-help="every" class="set col"><span class="lbl" id="everyLbl">Про соперников</span>
         <div class="seg wrap" id="every" role="radiogroup" aria-labelledby="everyLbl"><button role="radio" data-v="1">каждый круг</button><button role="radio" data-v="2">через круг</button><button role="radio" data-v="3">раз в 3 круга</button></div></div>
-      <div class="set" id="blueRow"><span class="lbl" id="blueL">Синий флаг<small>лидер сзади, скоро обгонит на круг</small></span><button class="sw" role="switch" id="blue" aria-labelledby="blueL"></button></div>
     </div>
 
     <div class="card">
-      <h2>Связь и приколы</h2>
-      <div class="set"><span class="lbl" id="sayConnL">Предупреждать о потере связи</span><button class="sw" role="switch" id="sayConn" aria-labelledby="sayConnL"></button></div>
-      <div class="set" id="tauntRow"><span class="lbl" id="sayTauntL">Приколдесы<small>фразы GLaDOS на старте и на трассе</small></span><button class="sw" role="switch" id="sayTaunt" aria-labelledby="sayTauntL"></button></div>
+      <h2>Предупреждения</h2>
+      <div data-help="finish" class="set"><span class="lbl" id="finishL">До финиша<small>в заезде на время: «осталось пять минут», «осталась минута»</small></span><button class="sw" role="switch" id="finish" aria-labelledby="finishL"></button></div>
+      <div data-help="blue" class="set" id="blueRow"><span class="lbl" id="blueL">Синий флаг<small>лидер сзади, скоро обгонит на круг</small></span><button class="sw" role="switch" id="blue" aria-labelledby="blueL"></button></div>
+      <div data-help="sayConn" class="set"><span class="lbl" id="sayConnL">Предупреждать о потере связи</span><button class="sw" role="switch" id="sayConn" aria-labelledby="sayConnL"></button></div>
+      <div data-help="sayTaunt" class="set" id="tauntRow"><span class="lbl" id="sayTauntL">Приколдесы<small>фразы GLaDOS на старте и на трассе</small></span><button class="sw" role="switch" id="sayTaunt" aria-labelledby="sayTauntL"></button></div>
     </div>
 
     <div class="card">
       <h2>Работа в фоне</h2>
-      <div class="set col"><span class="lbl" id="keepLbl">Фоновый звук<small>держит страницу живой при выключенном экране</small></span>
+      <div data-help="keep" class="set col"><span class="lbl" id="keepLbl">Фоновый звук<small>держит страницу живой при выключенном экране</small></span>
         <div class="seg" id="keep" role="radiogroup" aria-labelledby="keepLbl"><button role="radio" data-v="2">тихий шум</button><button role="radio" data-v="1">почти тишина</button><button role="radio" data-v="0">выкл</button></div></div>
       <p class="hint" id="bgApp" hidden>Приложение работает в фоне, экран можно выключать.</p>
       <p class="hint" id="bgWeb">Перед заездом: СТАРТ, заблокировать экран, телефон в карман. Кнопка паузы на наушниках повторяет последний круг. В настройках Android для Chrome: Батарея → «Без ограничений».</p>
@@ -330,7 +350,7 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
 
     <div class="card">
       <h2>Оформление</h2>
-      <div class="set col"><span class="lbl" id="themeLbl">Тема</span>
+      <div data-help="theme" class="set col"><span class="lbl" id="themeLbl">Тема</span>
         <div class="seg" id="theme" role="radiogroup" aria-labelledby="themeLbl"><button role="radio" data-v="auto">Авто</button><button role="radio" data-v="light">Светлая</button><button role="radio" data-v="dark">Тёмная</button></div></div>
     </div>
 
@@ -352,6 +372,10 @@ details.dev[open] summary::after{transform:rotate(-90deg)}
   </section>
 </div>
 
+<div class="sheetbg" id="help" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <h3 id="helpT"></h3><p id="helpD"></p><p class="hint" id="helpMiss" hidden></p><div class="exs" id="helpEx"></div>
+  <button id="helpOk">Понятно</button>
+</div></div>
 <nav class="nav" role="tablist" aria-label="Разделы">
   <button role="tab" id="navRun" data-tab="run" aria-controls="tabRun" aria-selected="true"><span class="ind"><svg class="i"><use href="#i-flag"/></svg></span>Заезд</button>
   <button role="tab" id="navBoard" data-tab="board" aria-controls="tabBoard" aria-selected="false"><span class="ind"><svg class="i"><use href="#i-board"/></svg></span>Табло</button>

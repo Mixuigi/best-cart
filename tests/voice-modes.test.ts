@@ -8,7 +8,7 @@ import {MODE_CLIPS, MODE_PHR, gapVal, keyText, lapWord, seqText} from '../voice/
 import {VOICES} from '../voice/src/voices.js';
 
 const V = Object.keys(VOICES);
-const say = (o: Partial<Say> = {}): Say => ({...DEF_SAY, ...o});
+const say = (o: Partial<Say> = {}): Say => ({...DEF_SAY, sayPos:true, sayPb:true, leaderMode:'p1best', ...o});   // прежние умолчания: тесты про сборку фразы
 
 describe('normSay', () => {
   it('мусор и чужие значения — из base', () => {
@@ -43,11 +43,13 @@ describe('режимы', () => {
     expect(PRESETS['quiet']?.say).toMatchObject({lapAs:'pb', sayPos:false, finish:true});
     expect(PRESETS['train']?.say).toMatchObject({lapAs:'both', sayPos:false, leaderMode:'off'});
     for(const p of Object.values(PRESETS)) expect(normSay(p.say)).toEqual(p.say);   // все поля валидные
+    expect(PRESETS['quali']?.say).toMatchObject({sayPos:true, sayPb:true, leaderMode:'p1best'});   // готовые — от прежних умолчаний
+    expect(DEF_SAY).toMatchObject({sayPos:false, sayPb:false, leaderMode:'off', sayGap:false, lapNum:false, ahead:'off', behind:'off', karts:[]});   // по умолчанию — только время
   });
   it('normModes: свои u<число> и правки готовых, имя обрезается, мусор выкидывается', () => {
     const m = normModes({u1:{name:'  Мой  ', say:{ahead:'time'}}, race:{name:'X', say:{rep:3}}, hack:{name:'x'}, u2:null, u3:{name:'', say:null}, u4:{name:'a'.repeat(50)}});
     expect(Object.keys(m)).toEqual(['u1', 'race', 'u3', 'u4']);
-    expect(m['u1']).toEqual({name:'Мой', say:say({ahead:'time'})});
+    expect(m['u1']).toEqual({name:'Мой', say:{...DEF_SAY, ahead:'time'}});
     expect(m['race']?.say).toEqual({...PRESETS['race']?.say, rep:3});   // недостающее — из готового
     expect(m['u3']?.name).toBe('Мой режим');
     expect(m['u4']?.name).toHaveLength(30);
@@ -75,7 +77,7 @@ describe('cfg и режим', () => {
     expect(normCfg({mode:5}, V).mode).toBe('');
   });
   it('sayOf: без режима — поля cfg, готовый — его, изменённый — запись', () => {
-    expect(sayOf(normCfg({rep:3, ahead:'gap'}, V))).toEqual(say({rep:3, ahead:'gap'}));
+    expect(sayOf(normCfg({rep:3, ahead:'gap'}, V))).toEqual({...DEF_SAY, rep:3, ahead:'gap'});
     expect(sayOf(normCfg({mode:'quiet', rep:3}, V))).toEqual(PRESETS['quiet']?.say);
     expect(sayOf(normCfg({mode:'quiet', modes:{quiet:{say:{rep:3}}}}, V))).toEqual({...PRESETS['quiet']?.say, rep:3});
     expect(sayOf({...DEF, mode:'nope'})).toEqual(DEF_SAY);

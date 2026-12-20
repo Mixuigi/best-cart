@@ -151,12 +151,12 @@ describe('настройки', () => {
     expect('fx' in c).toBe(false);
   });
   it('мусор в числах и булевых — дефолт', () => {
-    expect(normCfg({rep:'abc', keep:'', sayPos:'yes', sayGap:true}, V)).toMatchObject({rep:2, keep:2, sayPos:true, sayGap:true});
+    expect(normCfg({rep:'abc', keep:'', sayPos:'yes', sayGap:true}, V)).toMatchObject({rep:2, keep:2, sayPos:false, sayGap:true});
     expect(normCfg({rep:null}, V).rep).toBe(2);
   });
   it('режимы лидера', () => {
     expect(normCfg({leaderMode:'best', leaderWhen:'each'}, V)).toMatchObject({leaderMode:'best', leaderWhen:'each'});
-    expect(normCfg({leaderMode:'xxx', leaderWhen:'xxx'}, V)).toMatchObject({leaderMode:'p1best', leaderWhen:'new'});
+    expect(normCfg({leaderMode:'xxx', leaderWhen:'xxx'}, V)).toMatchObject({leaderMode:'off', leaderWhen:'new'});
   });
   it('старые и системные голоса → Димка, старая GLaDOS → новая', () => {
     expect(normCfg({voice:'nn:gladosSv'}, V).voice).toBe('nn:glados');
