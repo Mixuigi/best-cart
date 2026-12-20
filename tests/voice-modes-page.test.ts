@@ -2,6 +2,7 @@
 /// <reference types="node" />
 // Режимы на странице: выбор, правка, сброс готового, свои (до 10), номера картов, соперники в симуляторе
 import {describe, expect, it, vi} from 'vitest';
+import {MODE_CLIPS} from '../voice/src/text.js';
 import {$, boot, heard, hooks, log} from './page-env.js';
 
 hooks();
@@ -121,7 +122,7 @@ describe('режимы: заезд', () => {
 
   it('у нейроголоса без записанных фраз режима — эти куски молчат, остальное звучит', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:glados', simPlan: '5 4', simEvery: 6, mode: 'race', sayTaunt: false}, {store: {'lapvoice.glados': '1'}});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 4', simEvery: 6, mode: 'race'}, {drop: MODE_CLIPS});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);
     const h = heard();

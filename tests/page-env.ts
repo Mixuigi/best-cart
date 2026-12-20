@@ -53,7 +53,7 @@ export class FakeWS {
   close(): void { this.readyState = 3; }
 }
 export const sockets: FakeWS[] = [];
-export interface Env { clips?: boolean; tts?: string[]; app?: Array<string>; store?: Record<string, string>; bridge?: Record<string, unknown> }
+export interface Env { clips?: boolean; drop?: readonly string[]; tts?: string[]; app?: Array<string>; store?: Record<string, string>; bridge?: Record<string, unknown> }
 const html = readFileSync(root + 'index.html', 'utf8');
 export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise<void> {
   vi.resetModules();
@@ -62,7 +62,7 @@ export async function boot(cfg: Record<string, unknown>, env: Env = {}): Promise
   for(const [k, v] of Object.entries(env.store ?? {})) localStorage.setItem(k, v);
   Object.assign(globalThis, {AudioContext: FakeCtx, AudioBuffer: FakeBuffer});
   vi.stubGlobal('fetch', (url: string) => {
-    const ok = env.clips !== false && existsSync(root + url);
+    const ok = env.clips !== false && existsSync(root + url) && !env.drop?.some(k => url.endsWith('/' + k + '.mp3'));   // drop — будто фрагмента нет
     if(!ok && env.clips !== false) missing.push(url);
     const k = url.split('/').pop()?.replace('.mp3', '') ?? '';
     if(!ids.includes(k)) ids.push(k);

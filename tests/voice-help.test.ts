@@ -4,7 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it, vi} from 'vitest';
 import {HELP} from '../voice/src/help.js';
-import {seqText} from '../voice/src/text.js';
+import {MODE_CLIPS, seqText} from '../voice/src/text.js';
 import {$, boot, heard, hooks} from './page-env.js';
 
 hooks();
@@ -50,7 +50,7 @@ describe('справка: экран', () => {
     expect($('#help').hidden).toBe(true);
   });
   it('нет записанных фраз у голоса — предупреждение', async () => {
-    await boot({num: '7', voice: 'nn:glados', sayTaunt: false}, {store: {'lapvoice.glados': '1', 'lapvoice.tipHelp': '1'}});
+    await boot({num: '7', voice: 'nn:dmitry'}, {drop: MODE_CLIPS, store: {'lapvoice.tipHelp': '1'}});
     await vi.advanceTimersByTimeAsync(10000);
     expect($('#helpTip').hidden).toBe(true);
     $('[data-help="gapBy"] .qh').click();

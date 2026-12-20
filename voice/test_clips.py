@@ -86,6 +86,10 @@ class Files(unittest.TestCase):
             self.assertEqual(set(greet) - self.have(name), set(), name)
         self.assertEqual((set(mg.HI) | set(mg.RIDE)) - self.have('glados2'), set())
 
+    def test_mode_phrases(self) -> None:   # фразы режимов необязательны для страницы, но записаны у всех голосов
+        for folder in ('dmitry', 'glados2'):
+            self.assertEqual(set(mc.MODES) - self.have(folder), set(), folder)
+
 
 class Stress(unittest.TestCase):
     def test_words_replaced(self) -> None:
