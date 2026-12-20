@@ -98,7 +98,7 @@ describe('режимы: экран', () => {
 describe('режимы: заезд', () => {
   it('карт из списка по лучшему кругу — только когда лучший обновился', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5 5', karts: [{num: '2', what: 'gap'}], kartCmp: 'best', sayPos: false, rep: 1}, {clips: false, tts: []});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 5 5', karts: [{num: '2', what: 'gap'}], kartCmp: 'best', sayPos: false, rep: 1}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(5000);
     const l = log().filter(x => x.startsWith('круг '));
@@ -110,7 +110,7 @@ describe('режимы: заезд', () => {
 
   it('гонка: впереди/позади, в логе симулятора', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4 4', mode: 'race'}, {clips: false, tts: []});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 4 4', mode: 'race'}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     const l = log().join('\n');
@@ -121,7 +121,7 @@ describe('режимы: заезд', () => {
 
   it('у нейроголоса без записанных фраз режима — эти куски молчат, остальное звучит', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
+    await boot({num: '7', voice: 'nn:glados', simPlan: '5 4', simEvery: 6, mode: 'race', sayTaunt: false}, {store: {'lapvoice.glados': '1'}});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);
     const h = heard();
@@ -139,7 +139,7 @@ describe('режимы: заезд', () => {
 
   it('дуэль: карт из списка', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}]}}}}, {clips: false, tts: []});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}]}}}}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     expect(log().join('\n')).toContain('Карт два, последний круг быстрее твоего на, ноль, шестьдесят. Карт два, его круг, одна, ноль четыре, шестьдесят пять.');

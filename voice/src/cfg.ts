@@ -12,7 +12,7 @@ export type NumKey = 'rate' | 'keep' | 'boost' | 'simEvery';
 export type StrKey = 'num' | 'track' | 'voice' | 'simPlan';
 
 export const KEY = 'lapvoice.v1';
-export const DEF: Readonly<Cfg> = {...DEF_SAY, num:'', track:STAYKI, sayTaunt:true, sayConn:true, voice:'nn:svetlana', rate:1, keep:2, board:false, boost:1,
+export const DEF: Readonly<Cfg> = {...DEF_SAY, num:'', track:STAYKI, sayTaunt:true, sayConn:true, voice:'nn:dmitry', rate:1, keep:2, board:false, boost:1,
   simPlan:'13*4 5 13*6 r 9*2 x*2 13*5', simEvery:1, mode:'', modes:{}};
 const BOOLS: readonly BoolKey[] = ['sayTaunt', 'sayConn', 'board'];
 const NUMS: readonly NumKey[] = ['rate', 'keep', 'boost', 'simEvery'];

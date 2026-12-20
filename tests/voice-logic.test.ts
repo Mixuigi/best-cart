@@ -139,7 +139,7 @@ describe('Streak: серии приколдесов', () => {
 });
 
 describe('настройки', () => {
-  const V = ['svetlana', 'dmitry', 'radio', 'glados'];
+  const V = ['dmitry', 'radio', 'glados'];
   it('пусто и мусор — дефолты', () => {
     expect(normCfg({}, V)).toEqual(DEF);
     expect(normCfg(null, V)).toEqual(DEF);
@@ -158,10 +158,10 @@ describe('настройки', () => {
     expect(normCfg({leaderMode:'best', leaderWhen:'each'}, V)).toMatchObject({leaderMode:'best', leaderWhen:'each'});
     expect(normCfg({leaderMode:'xxx', leaderWhen:'xxx'}, V)).toMatchObject({leaderMode:'p1best', leaderWhen:'new'});
   });
-  it('старые и системные голоса → Светик, старая GLaDOS → новая', () => {
+  it('старые и системные голоса → Димка, старая GLaDOS → новая', () => {
     expect(normCfg({voice:'nn:gladosSv'}, V).voice).toBe('nn:glados');
-    expect(normCfg({voice:'Google русский'}, V).voice).toBe('nn:svetlana');
-    expect(normCfg({voice:''}, V).voice).toBe('nn:svetlana');
+    expect(normCfg({voice:'Google русский'}, V).voice).toBe('nn:dmitry');
+    expect(normCfg({voice:''}, V).voice).toBe('nn:dmitry');
     expect(normCfg({voice:'nn:dmitry'}, V).voice).toBe('nn:dmitry');
   });
 });

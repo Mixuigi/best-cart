@@ -51,7 +51,7 @@ class Texts(unittest.TestCase):
 
     def test_glados_phrases_match_page(self) -> None:
         for k, t in ts_dict('HI').items():
-            want = mg.HI.get(k) or mc.GREET['svetlana'].get(k) or mc.GREET['dmitry'].get(k)
+            want = mg.HI.get(k) or mc.GREET['dmitry'].get(k)
             self.assertEqual(re.sub(r' ?\[[\d.]+\]', '', want or ''), t, k)
         for k, t in ts_dict('GL').items():
             self.assertEqual(mg.RIDE.get(k), t, k)
@@ -67,7 +67,7 @@ class Files(unittest.TestCase):
         return {f[:-4] for f in os.listdir(os.path.join(HERE, 'snd', folder)) if f.endswith('.mp3')}
 
     def test_every_voice_has_every_clip(self) -> None:
-        for folder in ('svetlana', 'dmitry', 'glados2'):
+        for folder in ('dmitry', 'glados2'):
             self.assertEqual(set(mc.CLIPS) - self.have(folder), set(), folder)
 
     def test_letters(self) -> None:
@@ -78,7 +78,7 @@ class Files(unittest.TestCase):
         letter = ts_dict('LETTER')
         for k, t in mc.LETTERS.items():
             self.assertEqual(t.strip('!.').lower(), letter[k], k)
-        for folder in ('svetlana', 'dmitry', 'glados2'):
+        for folder in ('dmitry', 'glados2'):
             self.assertEqual(set(mc.LETTERS) - self.have(folder), set(), folder)
 
     def test_own_phrases(self) -> None:

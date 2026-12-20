@@ -30,7 +30,7 @@ describe('Голос круга: заезд', () => {
 
   it('режимы лидера, отставание, один повтор', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '1 3', simEvery: 6, rep: 1, sayGap: true, sayPb: false, leaderMode: 'best', leaderWhen: 'each'});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '1 3', simEvery: 6, rep: 1, sayGap: true, sayPb: false, leaderMode: 'best', leaderWhen: 'each'});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);
     expect(heard().slice(4)).toEqual(['f1', 'z5', 'n25', 'pos', 'n1', 'runbest', 'f1', 'z4', 'n45',
@@ -39,7 +39,7 @@ describe('Голос круга: заезд', () => {
 
   it('тайминг: заезда нет, потеря и возврат связи, свой карт и круг из сообщений сервера', async () => {
     const tts: string[] = [];
-    await boot({num: '12', voice: 'nn:svetlana', track: '0a7e400059d7cea2bc8504c3788753c0'}, {clips: false, tts});
+    await boot({num: '12', voice: 'nn:dmitry', track: '0a7e400059d7cea2bc8504c3788753c0'}, {clips: false, tts});
     $('#go').click();
     const ws = (i: number): FakeWS => { const w = sockets[i]; if(!w) throw new Error('нет сокета ' + i); return w; };
     ws(0).onopen?.();
@@ -78,7 +78,7 @@ describe('Голос круга: заезд', () => {
 
   it('номер с буквой: латиница не вводится, русская буква совпадает с латинским двойником тайминга и озвучивается', async () => {
     const tts: string[] = [];
-    await boot({voice: 'nn:svetlana'}, {clips: false, tts});
+    await boot({voice: 'nn:dmitry'}, {clips: false, tts});
     const n = $('#num') as HTMLInputElement;
     n.value = ' 12b '; n.dispatchEvent(new Event('input'));
     expect(n.value).toBe('12');
@@ -103,7 +103,7 @@ describe('Голос круга: заезд', () => {
   });
 
   it('буква в номере: голос говорит её своим фрагментом, без фрагмента — пропускает', async () => {
-    for(const [num, voice, want] of [['7д', 'nn:svetlana', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['12м', 'nn:svetlana', ['watch', 'n12', 'b_m']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
+    for(const [num, voice, want] of [['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:dmitry', ['watch', 'n7', 'b_d']], ['7д', 'nn:glados', ['watch', 'n7', 'b_d']], ['12м', 'nn:dmitry', ['watch', 'n12', 'b_m']], ['7ж', 'nn:dmitry', ['watch', 'n7']]] as const){
       await boot({num, voice, sayTaunt: false}, {store: {'lapvoice.glados': '1'}});
       expect($('#bgHint').textContent).toBe('');           // голос готов, отсутствие буквы не ошибка
       played.length = 0;
@@ -125,7 +125,7 @@ describe('Голос круга: заезд', () => {
 
   it('в APK без Web Speech говорит Android через мост', async () => {
     const app: string[] = [];
-    await boot({num: '', voice: 'nn:svetlana'}, {clips: false, app});
+    await boot({num: '', voice: 'nn:dmitry'}, {clips: false, app});
     $('#go').click();
     expect(app).toContain('Укажи номер карта.');
     expect($('#bgHint').textContent).toContain('Загружаю голос');
@@ -152,8 +152,8 @@ describe('Голос круга: заезд', () => {
     expect($('#goTxt').textContent).toBe('СТАРТ');
   });
 
-  it('Светик: приколдес молчит, связь и переподключение не рвут серию', async () => {
-    await boot({num: '3', voice: 'nn:svetlana', simPlan: '9*2 r 9*2 x 9*5'});
+  it('Димка: приколдес молчит, связь и переподключение не рвут серию', async () => {
+    await boot({num: '3', voice: 'nn:dmitry', simPlan: '9*2 r 9*2 x 9*5'});
     expect(missing.filter(notMode)).toEqual([]);
     expect($('#tauntRow').hidden).toBe(true);
     $('#test').click();

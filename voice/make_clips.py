@@ -12,7 +12,7 @@ import re
 from collections.abc import Coroutine
 from typing import Any
 
-VOICES = {'svetlana': 'ru-RU-SvetlanaNeural', 'dmitry': 'ru-RU-DmitryNeural'}
+VOICES = {'dmitry': 'ru-RU-DmitryNeural'}
 RATE = '+5%'
 
 U = ['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать',
@@ -45,7 +45,6 @@ MODES: dict[str, str] = {   # «на» — отдельный фрагмент n
     'kbestf': 'лучший круг быстрее твоего', 'kbests': 'лучший круг медленнее твоего', 'na': 'на',
 }
 GREET: dict[str, dict[str, str]] = {   # приветствие при выборе голоса — только в папке своего голоса (hi в voices.ts); GLaDOS — в make_glados2_clips.py
-    'svetlana': {'hi_svetlana': 'Привет, я Света! [0.36] Буду подсказывать тебе на трассе.'},   # сама edge-tts держит после «!» ~1.1 с
     'dmitry': {'hi_dmitry': 'Привет, я Дима! [0.4] Сегодня я считаю твои круги.', 'hi_radio': 'Здарова! Меня вынудили помочь тебе на трассе.'},
 }
 

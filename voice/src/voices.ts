@@ -6,7 +6,6 @@
 // Фрагменты unlock/back необязательные: нет файла — звучит обычное приветствие
 export interface VoiceDef { name: string; clips: string; fx?: 'radio'; taunts?: boolean; hi?: readonly string[]; start?: readonly string[]; secret?: boolean; unlock?: readonly string[]; back?: readonly string[]; maxRate?: number }
 export const VOICES: Readonly<Record<string, VoiceDef>> = {
-  svetlana: {name:'Светик', clips:'svetlana', hi:['hi_svetlana']},
   dmitry:   {name:'Димка', clips:'dmitry', hi:['hi_dmitry']},
   radio:    {name:'Гоночный инженер', clips:'dmitry', fx:'radio', hi:['hi_radio']},
   glados:   {name:'GLaDOS', clips:'glados2', taunts:true, secret:true, maxRate:1.15,  // быстрее звучит хуже (выбор пользователя на слух)

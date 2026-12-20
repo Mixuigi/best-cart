@@ -206,7 +206,7 @@ const Voice = {
     const sel = $<HTMLSelectElement>('#voice');
     sel.innerHTML = Object.entries(VOICES).filter(([, v]) => !v.secret || Secret.open()).map(([k, v]) => `<option value="nn:${k}">${v.name}</option>`).join('');
     sel.value = cfg.voice;
-    if(sel.value !== cfg.voice) sel.value = 'nn:svetlana';
+    if(sel.value !== cfg.voice) sel.value = 'nn:dmitry';
   }
 };
 function loadVoice(): void { const v = curVoice(); if(v) void Clips.load(v.clips); }
@@ -576,7 +576,7 @@ const Secret = {
   },
   reset(): void {
     this.set(false);
-    if(curVoice()?.secret){ cfg.voice = 'nn:svetlana'; save(); loadVoice(); }
+    if(curVoice()?.secret){ cfg.voice = 'nn:dmitry'; save(); loadVoice(); }
     Voice.fill(); ui();
   },
   // с 2 с кнопка едва заметно «глючит», с 3.5 с — сильнее, на 5 с — открытие; отпустил раньше — молча сброс
@@ -908,7 +908,7 @@ function bind(): void {
   tr.addEventListener('change', () => { setCfg('track', tr.value.trim()); showCur(); });
   showCur(); syncControls();
 }
-if(curVoice()?.secret && !Secret.open()){ cfg.voice = 'nn:svetlana'; save(); }   // секретный голос без открытия не достаётся даже тем, у кого был выбран
+if(curVoice()?.secret && !Secret.open()){ cfg.voice = 'nn:dmitry'; save(); }   // секретный голос без открытия не достаётся даже тем, у кого был выбран
 if(tabOf(history.state) !== 'run') history.replaceState(null, '');   // после перезагрузки — всегда Заезд
 Theme.apply();
 Voice.fill();

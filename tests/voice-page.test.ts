@@ -12,7 +12,7 @@ const tab = (): string => ['#tabRun', '#tabBoard', '#tabSet'].filter(s => !$(s).
 
 describe('Голос круга: страница', () => {
   it('вкладки переключаются без остановки заезда и сокета, «назад» возвращает на Заезд', async () => {
-    await boot({num: '7', voice: 'nn:svetlana'}, {});
+    await boot({num: '7', voice: 'nn:dmitry'}, {});
     expect(tab()).toBe('#tabRun');
     $('#go').click();
     expect($('#goTxt').textContent).toBe('СТОП');
@@ -35,7 +35,7 @@ describe('Голос круга: страница', () => {
   });
 
   it('симулятор из раздела для разработчика: вкладки не мешают, табло заполнено', async () => {
-    await boot({num: '7', voice: 'nn:svetlana', simPlan: '3*4'}, {});
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '3*4'}, {});
     $('#test').click();
     expect($('#testTxt').textContent).toBe('Остановить симуляцию');
     $('#navBoard').click();
@@ -69,8 +69,8 @@ describe('Голос круга: страница', () => {
   });
 
   it('GLaDOS скрыта; удержание 5 с открывает её и звучит одна фраза её голосом', async () => {
-    await boot({voice: 'nn:svetlana'}, {});
-    expect(voices()).toEqual(['nn:svetlana', 'nn:dmitry', 'nn:radio']);
+    await boot({voice: 'nn:dmitry'}, {});
+    expect(voices()).toEqual(['nn:dmitry', 'nn:radio']);
     played.length = 0;
     press('pointerdown');
     await vi.advanceTimersByTimeAsync(2100);
@@ -97,7 +97,7 @@ describe('Голос круга: страница', () => {
   });
 
   it('удержание короче 5 с — молча сброс и обычная пробная фраза', async () => {
-    await boot({voice: 'nn:svetlana'}, {});
+    await boot({voice: 'nn:dmitry'}, {});
     played.length = 0;
     press('pointerdown');
     await vi.advanceTimersByTimeAsync(3000);
@@ -115,16 +115,16 @@ describe('Голос круга: страница', () => {
     expect(menu.defaultPrevented).toBe(true);
   });
 
-  it('выбранная раньше GLaDOS без открытия скрыта и сменяется Светиком', async () => {
+  it('выбранная раньше GLaDOS без открытия скрыта и сменяется Димкой', async () => {
     await boot({voice: 'nn:glados'}, {});
     expect(localStorage.getItem('lapvoice.glados')).toBeNull();
     expect(voices()).not.toContain('nn:glados');
     expect($('#rateGl').hidden).toBe(true);     // подсказка про темп не выдаёт секрет
-    expect(sel('#voice').value).toBe('nn:svetlana');
-    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:svetlana');
+    expect(sel('#voice').value).toBe('nn:dmitry');
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:dmitry');
   });
 
-  it('открытая GLaDOS остаётся в списке; повторный выбор — приветствие; сброс секрета возвращает Светика', async () => {
+  it('открытая GLaDOS остаётся в списке; повторный выбор — приветствие; сброс секрета возвращает Димкаа', async () => {
     await boot({voice: 'nn:glados'}, {store: {'lapvoice.glados': '1'}});
     expect(sel('#voice').value).toBe('nn:glados');
     const v = sel('#voice');
@@ -140,14 +140,14 @@ describe('Голос круга: страница', () => {
     $('#unlockReset').click();
     expect($('#rateGl').hidden).toBe(true);
     expect(voices()).not.toContain('nn:glados');
-    expect(sel('#voice').value).toBe('nn:svetlana');
+    expect(sel('#voice').value).toBe('nn:dmitry');
     expect(localStorage.getItem('lapvoice.glados')).toBeNull();
-    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:svetlana');
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').voice).toBe('nn:dmitry');
     expect($('#tauntRow').hidden).toBe(true);
   });
 
   it('темп: ускоряются только числа, у GLaDOS не быстрее 1.15×', async () => {
-    await boot({voice: 'nn:svetlana', rate: 1.5}, {});
+    await boot({voice: 'nn:dmitry', rate: 1.5}, {});
     expect($('#rate [data-v="1.5"]').getAttribute('aria-checked')).toBe('true');
     played.length = 0;
     $('#testV').click();
