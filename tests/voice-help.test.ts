@@ -3,7 +3,8 @@
 // Справка по настройкам: «?» у каждой настройки, лист с описанием и примерами, подсказка о «?» один раз
 import {readFileSync} from 'node:fs';
 import {describe, expect, it, vi} from 'vitest';
-import {HELP} from '../voice/src/help.js';
+import {HELP, isOn} from '../voice/src/help.js';
+import {DEF_SAY} from '../voice/src/modes.js';
 import {MODE_CLIPS, seqText} from '../voice/src/text.js';
 import {$, boot, heard, hooks} from './page-env.js';
 
@@ -27,6 +28,15 @@ describe('справка: тексты', () => {
     expect(ex('kartCmp', 3)).toBe('Карт двенадцать, лучший круг медленнее твоего на, ноль, тридцать четыре.');
     for(const h of Object.values(HELP)) expect(h.d.length).toBeGreaterThan(10);
   });
+  it('«Включить»: тренд включает и соседа на разрыв, уже включённое видно', () => {
+    const tr = HELP['trend']?.ex[0], on = tr?.on;
+    expect(typeof on === 'function' && on({...DEF_SAY, ahead: 'time'})).toEqual({trend: true, gapBy: 'track', ahead: 'gap'});
+    expect(typeof on === 'function' && on({...DEF_SAY, ahead: 'both'})).toEqual({trend: true, gapBy: 'track', ahead: 'both'});
+    const t = HELP['lapAs']?.ex[0];
+    expect(t && isOn(t, DEF_SAY)).toBe(true);
+    const d = HELP['lapAs']?.ex[1];
+    expect(d && isOn(d, DEF_SAY)).toBe(false);
+  });
 });
 
 describe('справка: экран', () => {
@@ -34,6 +44,7 @@ describe('справка: экран', () => {
     await boot({num: '7', voice: 'nn:dmitry'}, {});
     await vi.advanceTimersByTimeAsync(3000);
     expect($('#helpTip').hidden).toBe(false);
+    expect(document.documentElement.classList.contains('helpNew')).toBe(true);   // «?» пульсируют
     const q = $('[data-help="lapAs"] .qh');
     expect(q.getAttribute('aria-label')).toBe('Что это: Время круга');
     q.click();
@@ -46,6 +57,12 @@ describe('справка: экран', () => {
     ($('#helpEx').querySelector('[data-ex="1"]') as HTMLElement).click();
     await vi.advanceTimersByTimeAsync(4000);
     expect(heard()).toEqual(expect.arrayContaining(['slowpb', 'na', 'n0', 'n20']));
+    expect(document.documentElement.classList.contains('helpNew')).toBe(false);
+    expect($('#helpEx').querySelector('[data-ex="0"]')?.closest('.ex')?.textContent).toContain('включено');
+    ($('#helpEx').querySelector('[data-on="1"]') as HTMLElement).click();   // «разница с лучшим»
+    expect(JSON.parse(localStorage.getItem('lapvoice.v1') ?? '{}').lapAs).toBe('delta');
+    expect($('#lapAs [aria-checked="true"]').dataset['v']).toBe('delta');
+    expect($('#helpEx').querySelector('[data-ex="1"]')?.closest('.ex')?.textContent).toContain('включено');
     $('#helpOk').click();
     expect($('#help').hidden).toBe(true);
   });

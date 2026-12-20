@@ -7,7 +7,7 @@ import {loadCfg, normCfg, saveCfg, sayOf, type BoolKey, type Cfg} from './cfg.js
 import {F, KC_WS, finishCue, isMsg, judgeLeader, num, runClock, str, type Comp, type FinishCue, type Msg, type RunState, type SaidLeader, type Val} from './kc.js';
 import {PRESETS, SAY_BOOLS, modeIds, modeName, normSay, sameSay, type Say} from './modes.js';
 import {bestGap, lapSeq, newHist, trackGap, type Rival} from './lapsay.js';
-import {HELP} from './help.js';
+import {HELP, exOn, isOn, type Ex} from './help.js';
 import {parsePlan, type PlanStep} from './plan.js';
 import {VOICES, type VoiceDef} from './voices.js';
 import {stretch} from './stretch.js';
@@ -805,7 +805,7 @@ function renderKarts(s: Say): void {
     || '<p class="hint">Пока никого. Добавь номер соперника или напарника.</p>';
 }
 /* ---------- Справка: «?» у настройки → лист с описанием и примерами (говорит выбранный голос); подсказка о «?» — один раз ---------- */
-const HELP_TIP = 'lapvoice.tipHelp';
+const HELP_TIP = 'lapvoice.tipHelp', HELP_SEEN = 'lapvoice.helpSeen';   // подсказка-плашка; «?» пульсируют, пока ни одну не открыли
 const Help = {
   cur: null as string | null,
   init(): void {
@@ -820,23 +820,33 @@ const Help = {
     $('#helpOk').onclick = () => this.close();
     $('#help').onclick = e => { if(e.target === e.currentTarget) this.close(); };
     $('#helpEx').onclick = e => {
-      const x = this.cur ? HELP[this.cur]?.ex[Number(closestData(e, 'data-ex')?.dataset['ex'])] : null;
-      if(x?.seq){ Voice.cancel(); void Clips.audio().resume(); Voice.say(x.seq); }
+      const ex = (attr: string): Ex | undefined => { const b = closestData(e, attr); return b && this.cur ? HELP[this.cur]?.ex[Number(b.getAttribute(attr))] : undefined; };
+      const on = ex('data-on'), p = on && exOn(on, sayOf(cfg)), x = ex('data-ex');
+      if(p){ setSay(p); this.render(); }
+      else if(x?.seq){ Voice.cancel(); void Clips.audio().resume(); Voice.say(x.seq); }
     };
     addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#help').hidden) this.close(); });
     $('#helpTipOk').onclick = () => this.tipDone();
     $('#helpTip').hidden = store.get(HELP_TIP) === '1';
+    document.documentElement.classList.toggle('helpNew', store.get(HELP_SEEN) !== '1');
   },
   open(k: string): void {
     const h = HELP[k]; if(!h) return;
     this.cur = k; this.tipDone();
+    store.set(HELP_SEEN, '1'); document.documentElement.classList.remove('helpNew');
+    this.render();
+    $('#help').hidden = false; $('#helpOk').focus();
+  },
+  render(): void {
+    const h = this.cur ? HELP[this.cur] : null; if(!h) return;
+    const s = sayOf(cfg);
     $('#helpT').textContent = h.t; $('#helpD').textContent = h.d;
     const miss = Voice.neural() && h.ex.some(x => x.seq?.some(q => typeof q === 'string' && q !== ',' && q !== '.' && !Clips.buf[q]));
     $('#helpMiss').hidden = !miss;
     $('#helpMiss').textContent = `У голоса «${curVoice()?.name ?? ''}» часть этих фраз ещё не записана — в заезде они промолчат.`;
     $('#helpEx').innerHTML = h.ex.map((x, i) => `<div class="ex${x.seq ? '' : ' mute'}"><button class="play" data-ex="${i}" aria-label="Послушать: ${esc(x.when)}">▶</button>`
-      + `<div><b>${esc(x.when)}</b><span>${x.seq ? esc(seqText(x.seq)) : 'голос молчит'}</span></div></div>`).join('');
-    $('#help').hidden = false; $('#helpOk').focus();
+      + `<div><b>${esc(x.when)}</b><span>${x.seq ? esc(seqText(x.seq)) : 'голос молчит'}</span></div>`
+      + (x.on ? (isOn(x, s) ? '<span class="onok">включено</span>' : `<button class="on" data-on="${i}">Включить</button>`) : '') + '</div>').join('');
   },
   close(): void { Voice.cancel(); $('#help').hidden = true; this.cur = null; },
   tipDone(): void { store.set(HELP_TIP, '1'); $('#helpTip').hidden = true; }
