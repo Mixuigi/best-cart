@@ -103,7 +103,7 @@ describe('режимы: заезд', () => {
     await vi.advanceTimersByTimeAsync(5000);
     const l = log().filter(x => x.startsWith('круг '));
     expect(l).toHaveLength(3);
-    expect(l[0]).toContain('«одна, ноль пять, двадцать пять. Карт два быстрее на, ноль, шестьдесят. Лучший круг');
+    expect(l[0]).toContain('«одна, ноль пять, двадцать пять. Карт два, лучший круг быстрее твоего на, ноль, шестьдесят. Лучший круг');
     expect(l[1]).not.toContain('Карт два');            // лучшие не изменились
     expect(l[2]).not.toContain('Карт два');
   });
@@ -114,27 +114,27 @@ describe('режимы: заезд', () => {
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
     const l = log().join('\n');
-    expect(l).toContain('«один круг. одна, ноль пять, двадцать пять. Позиция пять. Впереди, один, семьдесят. Сзади, один, семьдесят.»');
-    expect(l).toContain('Позиция четыре. Впереди, один, семьдесят. Догоняешь, один, семьдесят. Догонишь через один круг. Сзади, один, семьдесят.');
+    expect(l).toContain('«Проехал один круг. одна, ноль пять, двадцать пять. Позиция пять. От пилота впереди отстаёшь на, один, семьдесят. Пилот позади отстаёт от тебя на, один, семьдесят.»');
+    expect(l).toContain('Позиция четыре. От пилота впереди отстаёшь на, один, семьдесят. Догоняешь пилота впереди на, один, семьдесят, за круг. Догонишь через один круг. Пилот позади отстаёт от тебя на, один, семьдесят.');
     expect(l.split('Догоняешь')).toHaveLength(2);        // только после обгона: новый передний был на 3.40 впереди
   });
 
   it('у нейроголоса без записанных фраз режима — эти куски молчат, остальное звучит', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
-    $('#test').click();
-    await vi.advanceTimersByTimeAsync(13000);
-    const h = heard();
-    expect(h).not.toContain('ahd');
-    expect(h.slice(4)).toEqual(['n1', 'lap1', 'f1', 'z5', 'n25', 'pos', 'n5', 'n2', 'lap2', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);
-  });
-
-  it('Светик говорит фразы режима своими фрагментами', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(13000);
-    expect(heard()).toEqual(expect.arrayContaining(['ahd', 'bhd', 'catch', 'catchin']));
+    const h = heard();
+    expect(h).not.toContain('ahdgap');
+    expect(h.slice(4)).toEqual(['f1', 'z5', 'n25', 'pos', 'n5', 'f1', 'z5', 'n25', 'mybest', 'pos', 'n4']);   // «Проехал N кругов» тоже молчит
+  });
+
+  it('Димка говорит фразы режима своими фрагментами', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    await boot({num: '7', voice: 'nn:dmitry', simPlan: '5 4', simEvery: 6, mode: 'race'}, {});
+    $('#test').click();
+    await vi.advanceTimersByTimeAsync(13000);
+    expect(heard()).toEqual(expect.arrayContaining(['done', 'ahdgap', 'na', 'bhdgap', 'catch', 'perlap', 'catchin']));
   });
 
   it('дуэль: карт из списка', async () => {
@@ -142,6 +142,6 @@ describe('режимы: заезд', () => {
     await boot({num: '7', voice: 'nn:svetlana', simPlan: '5 5', mode: 'duel', modes: {duel: {say: {karts: [{num: '2', what: 'both'}]}}}}, {clips: false, tts: []});
     $('#test').click();
     await vi.advanceTimersByTimeAsync(4000);
-    expect(log().join('\n')).toContain('Карт два впереди, пять, десять. Карт два, круг, одна, ноль четыре, шестьдесят пять.');
+    expect(log().join('\n')).toContain('Карт два, последний круг быстрее твоего на, ноль, шестьдесят. Карт два, его круг, одна, ноль четыре, шестьдесят пять.');
   });
 });

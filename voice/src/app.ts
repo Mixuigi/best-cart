@@ -397,13 +397,7 @@ const KC = {
     if(s.behind !== 'off' && bh) near(bh, s.behind);
     for(const k of s.karts){
       const e = ents.find(([oc, x]) => oc !== cid && sameKart(str(x[F.NUM]), k.num)); if(!e || !c) continue;
-      const [oc, o] = e, lead = kartKeys(k.num), cmp = s.kartCmp;
-      if(cmp === 'track'){
-        const op = num(o[F.POS]); if(!(op > 0) || !(pos > 0) || op === pos) continue;
-        const side = op < pos ? 'ahead' : 'behind', [a, b] = side === 'ahead' ? [oc, cid] : [cid, oc];
-        out.push({lead, kart: true, side, what: k.what, cmp, gap: trackGap(this.hist, this.comp, a, b), prev: null, lt: numOrNull(o[F.LAST1])});
-        continue;
-      }
+      const [, o] = e, lead = kartKeys(k.num), cmp = s.kartCmp;
       // круги: последние или лучшие; по лучшим — только когда у кого-то из двоих он обновился
       const f = cmp === 'best' ? F.BEST : F.LAST1, mine = num(c[f]), his = num(o[f]);
       if(!(mine > 0) || !(his > 0)) continue;

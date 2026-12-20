@@ -32,32 +32,34 @@ export function bestGap(comp: Readonly<Record<string, Comp>>, a: string, b: stri
 export type Cmp = 'track' | 'last' | 'best';
 export interface Rival { lead: string[]; kart: boolean; side: 'ahead' | 'behind'; what: Exclude<Who, 'off'>; gap: number | null; prev: number | null; lt: number | null; cmp: Cmp }
 const TREND_MIN = 100;   // мс за круг: меньше — шум, молчим
-// Карт из списка: «Карт два впереди, …» / «Карт два сзади, …» (на трассе),
-// «Карт два быстрее на …» / «Карт два медленнее на …» (круги), «Карт два, круг, …»
+// «на» — отдельным фрагментом через паузу: в конце записанной фразы оно тихое и смазанное
+const NA = [',', 'na', ','];
+// Карт из списка: «Карт два, последний круг быстрее твоего на, …» (лучший — «лучший круг …»), «Карт два, его круг, …»
 function kartKeysOf(r: Rival): Seq {
-  const out: Seq = [], v = r.what !== 'time' && r.gap != null ? gapVal(r.gap) : [];
-  if(v.length) out.push('kart', ...r.lead, ...(r.cmp === 'track'
-    ? [r.side === 'ahead' ? 'ahd' : 'bhd', ','] : [r.side === 'ahead' ? 'kfast' : 'kslow', ',']), ...v, '.');
-  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'lap1', ',', ...lapKeys(r.lt), '.');
+  const out: Seq = [], v = r.what !== 'time' && r.gap != null ? gapVal(r.gap) : [], a = r.side === 'ahead';
+  if(v.length) out.push('kart', ...r.lead, ',', r.cmp === 'best' ? (a ? 'kbestf' : 'kbests') : (a ? 'klastf' : 'klasts'), ...NA, ...v, '.');
+  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push('kart', ...r.lead, ',', 'hislap', ',', ...lapKeys(r.lt), '.');
   return out;
 }
+// Сосед: «От пилота впереди отстаёшь на, …» / «Пилот позади отстаёт от тебя на, …»; по лучшему кругу —
+// «Пилот впереди, лучший круг быстрее твоего на, …» / «Пилот позади, лучший круг медленнее твоего на, …»; его время — «…, его круг, …»
 export function rivalKeys(r: Rival, s: Readonly<Say>): Seq {
   if(r.kart) return kartKeysOf(r);
-  const side = r.side === 'ahead' ? 'ahd' : 'bhd', out: Seq = [];
+  const a = r.side === 'ahead', out: Seq = [];
   if(r.what !== 'time' && r.gap != null){
     const v = gapVal(r.gap);
-    if(v.length) out.push(side, ',', ...v);
+    if(v.length) out.push(...(s.gapBy === 'best' ? [a ? 'ahdp' : 'bhdp', ',', a ? 'kbestf' : 'kbests'] : [a ? 'ahdgap' : 'bhdgap']), ...NA, ...v);
     if(v.length && s.trend && s.gapBy === 'track' && r.gap > 0 && r.prev != null && r.prev > 0){
       const d = r.gap - r.prev;
       if(Math.abs(d) >= TREND_MIN){
-        const word = r.side === 'ahead' ? (d < 0 ? 'catch' : 'drop') : (d < 0 ? 'chased' : 'away');
-        out.push('.', word, ',', ...lapKeys(Math.abs(d)));
+        const word = a ? (d < 0 ? 'catch' : 'drop') : (d < 0 ? 'chased' : 'away');
+        out.push('.', word, ...NA, ...lapKeys(Math.abs(d)), ',', 'perlap');
         const k = Math.ceil(r.gap / -d), nk = numKey(k);
-        if(r.side === 'ahead' && d < 0 && k >= 1 && k <= 5 && nk) out.push('.', 'catchin', nk, lapWord(k));
+        if(a && d < 0 && k >= 1 && k <= 5 && nk) out.push('.', 'catchin', nk, lapWord(k));
       }
     }
   }
-  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push(...(out.length ? [','] : [side, ',']), 'lap1', ',', ...lapKeys(r.lt));
+  if(r.what !== 'gap' && r.lt != null && r.lt > 0) out.push(...(out.length ? [','] : [a ? 'ahdp' : 'bhdp', ',']), 'hislap', ',', ...lapKeys(r.lt));
   if(out.length) out.push('.');
   return out;
 }
@@ -70,9 +72,9 @@ export interface LapInfo {
 // Фраза кусками: приложение выкидывает кусок, если для него у голоса ещё нет фрагмента
 export function lapSeq(s: Readonly<Say>, x: LapInfo): Seq[] {
   const parts: Seq[] = [], t = lapKeys(x.lt);
-  const delta = !x.pb && x.prevBest != null && x.prevBest > 0 && x.lt > x.prevBest ? ['plus', ',', ...lapKeys(x.lt - x.prevBest), '.'] : null;
+  const delta = !x.pb && x.prevBest != null && x.prevBest > 0 && x.lt > x.prevBest ? ['slowpb', ...NA, ...lapKeys(x.lt - x.prevBest), '.'] : null;
   const nk = x.n != null && x.n > 0 ? numKey(x.n) : null;
-  if(s.lapNum && nk && x.n != null) parts.push([nk, lapWord(x.n), '.']);   // «шесть кругов» — счёт пройденных кругов, до времени
+  if(s.lapNum && nk && x.n != null) parts.push(['done', nk, lapWord(x.n), '.']);   // «Проехал шесть кругов» — счёт пройденных кругов, до времени
   const times = (): void => { for(let i = 0; i < s.rep; i++) parts.push([...t, '.']); };
   if(s.lapAs === 'time' || s.lapAs === 'both' || s.lapAs === 'pb' && x.pb || s.lapAs === 'delta' && !delta) times();
   if(delta && s.lapAs === 'delta') for(let i = 0; i < s.rep; i++) parts.push(delta);
