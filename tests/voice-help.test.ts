@@ -66,6 +66,17 @@ describe('справка: экран', () => {
     $('#helpOk').click();
     expect($('#help').hidden).toBe(true);
   });
+  it('«Первый запуск» стирает всё своё, кроме режима разработчика — со второго нажатия', async () => {
+    await boot({num: '7', voice: 'nn:dmitry'}, {store: {'lapvoice.dev': '1', 'lapvoice.tipHelp': '1', 'lapvoice.helpSeen': '1', 'lapvoice.theme': 'dark', other: 'x'}});
+    const reload = vi.fn();
+    vi.stubGlobal('location', {...location, reload});
+    $('#resetAll').click();
+    expect(localStorage.getItem('lapvoice.tipHelp')).toBe('1');
+    expect($('#resetAll').textContent).toContain('Точно');
+    $('#resetAll').click();
+    expect(reload).toHaveBeenCalled();
+    expect(Object.keys(localStorage).sort()).toEqual(['lapvoice.dev', 'other']);
+  });
   it('нет записанных фраз у голоса — предупреждение', async () => {
     await boot({num: '7', voice: 'nn:dmitry'}, {drop: MODE_CLIPS, store: {'lapvoice.tipHelp': '1'}});
     await vi.advanceTimersByTimeAsync(10000);

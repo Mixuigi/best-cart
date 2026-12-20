@@ -934,6 +934,13 @@ function bind(): void {
   $('#unlockReset').onclick = () => Secret.reset();
   $('#ver').onclick = () => Dev.tap();
   $('#devHide').onclick = () => Dev.set(false);
+  // как при первом запуске: все lapvoice.* (настройки, режимы, подсказки, тема, вид, секрет), кроме самого режима разработчика
+  let resetAsk = false;
+  $('#resetAll').onclick = () => {
+    if(!resetAsk){ resetAsk = true; $('#resetAll').textContent = 'Точно? Всё с нуля, кроме этого раздела'; return; }
+    try{ for(const k of Object.keys(localStorage)) if(k.startsWith('lapvoice.') && k !== DEV_KEY) localStorage.removeItem(k); }catch{ /* приватный режим */ }
+    location.reload();
+  };
   $('#dev').hidden = !Dev.on(); Dev.label();
   $('#test').onclick = () => Sim.toggle();
   const plan = $in('#simPlan'); plan.value = cfg.simPlan; plan.oninput = () => { cfg.simPlan = plan.value; save(); };

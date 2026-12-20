@@ -46,15 +46,17 @@ describe('поиск трасс', () => {
   it('города и псевдонимы', () => {
     expect(ids('екб')).toContain('kartstart');
     expect(ids('питер')).toContain('fasttrack');
-    expect(ids('турба')).toEqual(['turbakarting', 'turbakarting2']);
+    expect(ids('турба')).toEqual(['turbakarting2']);
     expect(ids('маяк')).toEqual(['mayak', 'mayak2']);
+    expect(ids('гокартинг')[0]).toBe('gokartingby');
+    expect(ids('минск')).toEqual(expect.arrayContaining(['stayki', 'gokartingby']));
   });
   it('1–2 буквы — только начало слова', () => {
     expect(ids('ш')).toEqual(['icekarting', 'shikana', 'x-ti-leader', 'x-tipilot']);   // «ш» в чужой раскладке — «i»
     expect(ids('ик')).toEqual(['x-ti-leader', 'x-tipilot']);
   });
   it('мусор и пусто — ничего', () => {
-    expect(ids('zzzzzz')).toEqual([]);
+    expect(ids('!!!@@@')).toEqual([]);
     expect(ids('12345')).toEqual([]);
     expect(ids('')).toEqual([]);
   });

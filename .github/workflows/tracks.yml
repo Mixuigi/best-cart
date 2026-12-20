@@ -1,0 +1,45 @@
+# Робот: раз в неделю сверяет список трасс с kartchrono.com/tracks.php (update-tracks.mjs).
+# Есть изменения — проверки, коммит в dev и main и запуск публикации (push от GITHUB_TOKEN сам pages не запускает).
+name: tracks
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'   # понедельник, 06:23 по Минску
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tracks
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Список трасс с сайта
+        run: node update-tracks.mjs
+      - id: diff
+        run: git diff --quiet voice/src/tracks.ts || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Проверки
+        if: steps.diff.outputs.changed == 'true'
+        run: npm ci && npm run check
+      - name: Коммит и публикация
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am 'voice: track list synced with kartchrono.com/tracks.php'
+          git push origin HEAD:dev HEAD:main
+          gh workflow run pages.yml --ref main
