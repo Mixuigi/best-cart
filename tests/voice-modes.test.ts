@@ -236,11 +236,9 @@ describe('финиш', () => {
     expect(finishCue(T(70, 1000), 11000)).toBe('min1');   // 10 с прошло с обновления
     expect(finishCue({[F.FINISH_TYPE]:'finishByTime'}, 0)).toBe(null);
   });
-  it('по кругам', () => {
-    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:1}, 0)).toBe('lastlap');
-    expect(finishCue({[F.FINISH_TYPE]:'extraLaps', [F.LAPS_TO_GO]:'1'}, 0)).toBe('lastlap');
-    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:2}, 0)).toBe(null);
-    expect(finishCue({[F.LAPS_TO_GO]:1}, 0)).toBe(null);
+  it('по кругам — пока молчим', () => {
+    expect(finishCue({[F.FINISH_TYPE]:'finishByLaps', [F.LAPS_TO_GO]:1}, 0)).toBe(null);
+    expect(finishCue({[F.FINISH_TYPE]:'extraLaps', [F.LAPS_TO_GO]:'1'}, 0)).toBe(null);
   });
 });
 
